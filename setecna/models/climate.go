@@ -99,7 +99,7 @@ func (c *ClimateWithHumidity) Init(number int, systemID string, season helpers.S
 	// c.ModeStateTemplate = "{% if value == \"1\" %}cool{% else %}off{% endif %}"
 	// c.Modes = []string{}
 	c.CurrentHumidityTopic = "homeassistant/sensor/" + systemID + "_Z" + fmt.Sprint(number) + "_RH"
-	c.CurrentHumidityTemplate = "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}"
+	c.CurrentHumidityTemplate = "{{ value | int / 10 }}"
 	c.CurrentTemperatureTopic = "homeassistant/sensor/" + systemID + "_Z" + fmt.Sprint(number) + "_TEMP"
 	c.CurrentTemperatureTemplate = "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}"
 	c.MinHumidity = 45
@@ -112,7 +112,7 @@ func (c *ClimateWithHumidity) Init(number int, systemID string, season helpers.S
 	c.PresetModeValueTemplate = "{% if value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}none{% endif %}"
 	c.PresetModes = []string{"forced off", "forced economy", "forced comfort"}
 	c.TargetHumidityStateTopic = "homeassistant/number/" + systemID + "_Z" + fmt.Sprint(number) + "_SET_RH"
-	c.TargetHumidityStateTemplate = "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}"
+	c.TargetHumidityStateTemplate = "{{ value | int / 10 }}"
 	c.TargetHumidityCommandTopic = "homeassistant/number/" + systemID + "_Z" + fmt.Sprint(number) + "_SET_RH/set"
 	c.TargetHumidityCommandTemplate = "{{ (value * 10) | int }}"
 	c.TempStep = 0.5

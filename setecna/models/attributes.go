@@ -200,7 +200,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			DeviceClass:       "humidity",
 			UnitOfMeasurement: "%",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     "{{ value | int / 10 }}",
 		}
 		m["GLOBAL_ZONE_DEICE_TRESH"] = Attributes{
 			Name:              "Global zone de-ice threshold",
@@ -233,7 +233,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			Min:               1,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     "{{ value | int / 10 }}",
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 		m["GLOBAL_ZONE_DEICE_TRESH"] = Attributes{
@@ -599,7 +599,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						DeviceClass:       "humidity",
 						UnitOfMeasurement: "%",
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
 					}
 				}
@@ -610,7 +610,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						DeviceClass:       "humidity",
 						UnitOfMeasurement: "%",
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
 					}
 				}
@@ -624,7 +624,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						Min:               40,
 						Step:              0.1,
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
 					}
 				}
@@ -889,7 +889,7 @@ func (m ParamsMap) addEnergymeters(from map[string]string, static, read, write b
 				DeviceClass:       "energy",
 				UnitOfMeasurement: "kWh",
 				StateClass:        "total_increasing",
-				ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+				ValueTemplate:     "{{ value | int / 10 }}",
 				CommandTemplate:   "",
 			}
 			// High word of the import accumulator. ACCLO wraps at 6553.5 kWh;
@@ -912,7 +912,7 @@ func (m ParamsMap) addEnergymeters(from map[string]string, static, read, write b
 					DeviceClass:       "energy",
 					UnitOfMeasurement: "kWh",
 					StateClass:        "total_increasing",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     "{{ value | int / 10 }}",
 					CommandTemplate:   "",
 				}
 				if from["EM"+fmt.Sprint(i)+"_ACC2LO"] != "32769" {
@@ -1121,7 +1121,7 @@ func (m ParamsMap) addOpenTherm(from map[string]string, static, read, write bool
 			Name:          base + " power",
 			EntityType:    "sensor",
 			StateClass:    "measurement",
-			ValueTemplate: "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate: "{{ value | int / 10 }}",
 		}
 		m[g+"_TMAND"] = temp(base + " flow temperature")
 		m[g+"_TRIT"] = temp(base + " return temperature")
