@@ -163,7 +163,7 @@ func (c *ClimateWithoutHumidity) Init(number int, systemID string, season helper
 	// 	c.ActionTopic = "{% if value == \"1\" %}heating{% else %}off{% endif %}"
 	// }
 	c.Name = name
-	c.UniqueID = systemID + "_zone_" + fmt.Sprint(number)
+	c.UniqueID = "zone_" + fmt.Sprint(number)
 	c.Device.Manufacturer = "Setecna"
 	c.Device.Model = "REG system"
 	c.Device.Name = systemID
