@@ -22,6 +22,9 @@ import (
 
 const baseURL = "https://s5a.eu"
 
+// requestTimeout stops the add-on from hanging when the portal does not answer.
+const requestTimeout = 30 * time.Second
+
 type htmlMeta struct {
 	CsrfToken string `json:"csrf-token"`
 }
@@ -157,12 +160,15 @@ func (s *Scraper) push(key string, value string) (err error) {
 	fullURL := s.pushUpdatesURL + "&p0=" + key + "&nb0=" + value
 	u, err := url.Parse(fullURL)
 	if err != nil {
-		log.Fatal(err)
+		log.Println("Unable to send command to the Setecna servers:", err)
+		return err
 	}
 
 	resp, err := s.client.Get(u.String())
 	if err != nil {
-		log.Fatal(err)
+		// A network error must not stop the add-on: log it and carry on
+		log.Println("Unable to send command to the Setecna servers:", err)
+		return err
 	}
 
 	defer resp.Body.Close()
@@ -178,7 +184,8 @@ func (s *Scraper) Init(systemID string, debugDump bool) {
 
 	// Create client
 	c := &http.Client{
-		Jar: jar,
+		Jar:     jar,
+		Timeout: requestTimeout,
 	}
 	s.client = c
 	s.debugDump = debugDump
