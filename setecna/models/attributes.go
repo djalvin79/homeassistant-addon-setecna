@@ -63,6 +63,11 @@ type Attributes struct {
 	ValueTemplate     string  `json:"value_template"`
 }
 
+// TemperatureTemplate converts a raw REG temperature to degrees. The REG system
+// sends signed 16-bit values as unsigned integers, in tenths of a degree, and
+// uses 32769 when the value is not available (the state then becomes unknown).
+const TemperatureTemplate = "{% set v = value | int %}{% if v == 32769 %}None{% else %}{{ (v - 65536 if v > 32767 else v) / 10 }}{% endif %}"
+
 type ParamsMap map[string]Attributes
 
 func (m ParamsMap) AddEnabledParams(from map[string]string, isReadOnly bool) {
@@ -163,7 +168,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["GLOBAL_SEASON"] = Attributes{
 			Name:          "Global season",
@@ -182,7 +187,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 	}
 	if read {
@@ -192,7 +197,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["GLOBAL_ZONE_RH_HYST"] = Attributes{
 			Name:              "Global zone humidity hysteresis",
@@ -208,7 +213,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 	}
 	if write {
@@ -221,7 +226,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			Min:               0.1,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 		m["GLOBAL_ZONE_RH_HYST"] = Attributes{
@@ -245,7 +250,7 @@ func (m ParamsMap) addGlobals(from map[string]string, static, read, write bool) 
 			Min:               6,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 	}
@@ -278,7 +283,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["GLOBAL_SET_ACS"] = Attributes{
 			Name:              "DHW temperature setpoint",
@@ -286,7 +291,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 	}
 	if read {
@@ -296,7 +301,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["ACS_SET_COMFORT"] = Attributes{
 			Name:              "DHW comfort setpoint",
@@ -304,7 +309,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["ACS_SET_HYST"] = Attributes{
 			Name:              "DHW setpoint hysteresis",
@@ -312,7 +317,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 		m["ACS_SET_DELTA"] = Attributes{
 			Name:              "DHW second stage deviation",
@@ -320,7 +325,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 	}
 	if write {
@@ -333,7 +338,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			Min:               30,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 		m["ACS_SET_COMFORT"] = Attributes{
@@ -345,7 +350,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			Min:               30,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 		m["ACS_SET_HYST"] = Attributes{
@@ -357,7 +362,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			Min:               0,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 		m["ACS_SET_DELTA"] = Attributes{
@@ -369,7 +374,7 @@ func (m ParamsMap) addDomesticHotWater(from map[string]string, static, read, wri
 			Min:               0,
 			Step:              0.1,
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 			CommandTemplate:   "{{ (value * 10) | int }}",
 		}
 	}
@@ -387,7 +392,7 @@ func (m ParamsMap) addAnalogInput(from map[string]string, static, read, write bo
 					DeviceClass:       "temperature",
 					StateClass:        "measurement",
 					UnitOfMeasurement: "°C",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "",
 				}
 			}
@@ -435,7 +440,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_ZONE_MODE"] = Attributes{
@@ -450,7 +455,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SENSOR_CHN"] = Attributes{
@@ -471,7 +476,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					UnitOfMeasurement: "°C",
 					EntityCategory:    "diagnostic",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 				}
 				m["Z"+fmt.Sprint(i)+"_LINKED"] = Attributes{
 					Name:           base + " linked zone",
@@ -486,7 +491,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						DeviceClass:       "temperature",
 						UnitOfMeasurement: "°C",
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     TemperatureTemplate,
 					}
 				}
 			}
@@ -503,7 +508,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_EW"] = Attributes{
@@ -512,7 +517,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_CS"] = Attributes{
@@ -521,7 +526,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_ES"] = Attributes{
@@ -530,7 +535,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 			}
@@ -551,7 +556,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					Min:               15,
 					Step:              0.1,
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_EW"] = Attributes{
@@ -563,7 +568,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					Min:               15,
 					Step:              0.1,
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_CS"] = Attributes{
@@ -575,7 +580,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					Min:               15,
 					Step:              0.1,
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_SET_ES"] = Attributes{
@@ -587,7 +592,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					Min:               15,
 					Step:              0.1,
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 			}
@@ -663,7 +668,7 @@ func (m ParamsMap) addCircuits(from map[string]string, static, read, write bool)
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 				m["C"+fmt.Sprint(i)+"_SET"] = Attributes{
@@ -672,7 +677,7 @@ func (m ParamsMap) addCircuits(from map[string]string, static, read, write bool)
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 			}
@@ -721,7 +726,7 @@ func (m ParamsMap) addSources(from map[string]string, static, read, write bool) 
 						DeviceClass:       "temperature",
 						UnitOfMeasurement: "°C",
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     TemperatureTemplate,
 					}
 				}
 				if from["S"+fmt.Sprint(i)+"_AUXTEMP"] != "32769" {
@@ -731,7 +736,7 @@ func (m ParamsMap) addSources(from map[string]string, static, read, write bool) 
 						DeviceClass:       "temperature",
 						UnitOfMeasurement: "°C",
 						StateClass:        "measurement",
-						ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+						ValueTemplate:     TemperatureTemplate,
 					}
 				}
 			}
@@ -1020,7 +1025,7 @@ func (m ParamsMap) addSolar(from map[string]string, static, read, write bool) {
 					DeviceClass:       "temperature",
 					UnitOfMeasurement: "°C",
 					StateClass:        "measurement",
-					ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+					ValueTemplate:     TemperatureTemplate,
 				}
 			}
 		}
@@ -1067,7 +1072,7 @@ func (m ParamsMap) addOpenTherm(from map[string]string, static, read, write bool
 			DeviceClass:       "temperature",
 			UnitOfMeasurement: "°C",
 			StateClass:        "measurement",
-			ValueTemplate:     "{{ (((value | int) + 32768) % 65536 - 32768) / 10 }}",
+			ValueTemplate:     TemperatureTemplate,
 		}
 	}
 	if from["OT_NCALD_ACTIVE"] != "" {
