@@ -114,7 +114,7 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 		if _, ok := params[sensor.ID]; ok {
 			if sensor.ID == "LAST_UPDATE" {
 				if sensor.V != "" {
-					date, err := time.Parse("2006-01-02 15:04:05.000000-07", string(sensor.V))
+					date, err := time.Parse("2006-01-02 15:04:05.999999-07", string(sensor.V))
 					if err != nil {
 						log.Println(err, ", ignoring")
 						continue
