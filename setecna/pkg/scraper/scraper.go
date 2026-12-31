@@ -26,8 +26,6 @@ const (
 	apiBaseURL     = "https://api.s5a.eu"
 	requestTimeout = 30 * time.Second
 	retryInterval  = 10 * time.Second
-	failoverLimit  = 3
-	failoverWindow = 2 * time.Minute
 	primaryProbeInterval = 2 * time.Minute
 )
 
@@ -163,8 +161,6 @@ type Scraper struct {
 	servers         []string
 	systemID        string
 	activeServer    int
-	loginFailures   int
-	firstLoginFailure time.Time
 	lastPrimaryCheck time.Time
 }
 
@@ -267,28 +263,24 @@ func (s *Scraper) loginAt(base string, client *http.Client, user, password strin
 
 func (s *Scraper) Login(user, password string) error {
 	s.user, s.password = user, password
-	base := s.servers[s.activeServer]
-	if err := s.loginAt(base, s.client, user, password); err != nil {
-		now := time.Now()
-		if s.firstLoginFailure.IsZero() || now.Sub(s.firstLoginFailure) > failoverWindow {
-			s.firstLoginFailure = now
-			s.loginFailures = 0
-		}
-		s.loginFailures++
-		if s.loginFailures >= failoverLimit {
-			failedServer := s.servers[s.activeServer]
+	failedIndex := s.activeServer
+	failedServer := s.servers[failedIndex]
+	if err := s.loginAt(failedServer, s.client, user, password); err != nil {
+		// Move to the next configured endpoint after this single failed login.
+		// The caller waits retryInterval before attempting the new endpoint.
+		if len(s.servers) > 1 {
 			s.activeServer = (s.activeServer + 1) % len(s.servers)
 			s.setServerURLsFromCurrent()
 			s.lastFetch = ""
-			s.loginFailures = 0
-			s.firstLoginFailure = time.Time{}
-			log.Printf("[failover] %d login attempts failed within %s on %s; switching to %s",
-				failoverLimit, failoverWindow, failedServer, s.servers[s.activeServer])
+			if failedIndex == 0 {
+				// Start the two-minute primary-probe cadence when we leave it.
+				s.lastPrimaryCheck = time.Now()
+			}
+			log.Printf("[failover] login failed on %s; switching to %s (retry in %s)",
+				failedServer, s.servers[s.activeServer], retryInterval)
 		}
 		return err
 	}
-	s.loginFailures = 0
-	s.firstLoginFailure = time.Time{}
 	return nil
 }
 
@@ -314,8 +306,6 @@ func (s *Scraper) MaybeReturnToPrimary() {
 	s.activeServer = 0
 	s.setServerURLsFromCurrent()
 	s.lastFetch = ""
-	s.loginFailures = 0
-	s.firstLoginFailure = time.Time{}
 	log.Printf("[failover] primary server %s recovered; switched back", s.servers[0])
 }
 

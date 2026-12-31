@@ -12,26 +12,23 @@ import (
 // device block omits sw_version.
 var SwVersion string
 
-// resolveLabel decodes a *_DESCR descriptor into the user's free-text label.
-// The station's description fields are indices into a table: values >= 240 point
-// at the free-description array (_FREEDESC1.._FREEDESC16), with 240 -> _FREEDESC1.
-// Values below 240 index a built-in (untranslated) table and 0 means "no label".
-// Returns "" when there is no usable free-text label. This holds across every
-// family (zones, circuits, sources, analog inputs, ...) — _DESCR is always a
-// name index, never a type code.
+// resolveLabel decodes a *_DESCR reference into the REG free-text label.
+// Live REG data uses three ranges: 192..239 address _XFREEDESC1..48,
+// 240..255 address _FREEDESC1..16, and 256+ continues the extended table.
+// Zero and values below 192 refer to built-in labels and are not decoded here.
 func resolveLabel(from map[string]string, descrKey string) string {
 	d, err := strconv.Atoi(strings.TrimSpace(from[descrKey]))
-	if err != nil || d < 240 {
+	if err != nil || d < 192 {
 		return ""
 	}
-	// 240..255 -> _FREEDESC1.._FREEDESC16; 256+ continues into the extended
-	// _XFREEDESC table (offset inferred — confirm on a station that uses more
-	// than 16 free descriptions). Out-of-range lookups return "" and the caller
-	// falls back to the generic name.
-	if d >= 256 {
+	switch {
+	case d <= 239:
+		return strings.TrimSpace(from["_XFREEDESC"+strconv.Itoa(d-191)])
+	case d <= 255:
+		return strings.TrimSpace(from["_FREEDESC"+strconv.Itoa(d-239)])
+	default:
 		return strings.TrimSpace(from["_XFREEDESC"+strconv.Itoa(d-255)])
 	}
-	return strings.TrimSpace(from["_FREEDESC"+strconv.Itoa(d-239)])
 }
 
 // LabelOr returns the decoded free-text label for descrKey, or fallback when the
@@ -41,6 +38,26 @@ func LabelOr(from map[string]string, descrKey, fallback string) string {
 		return l
 	}
 	return fallback
+}
+
+// ZoneName returns a stable, sortable display name while keeping the REG label.
+// The entity unique IDs and MQTT discovery identifiers are independent of this
+// friendly name and therefore remain unchanged.
+func ZoneName(from map[string]string, number int) string {
+	base := fmt.Sprintf("Zona %02d", number)
+	if label := resolveLabel(from, "Z"+strconv.Itoa(number)+"_DESCR"); label != "" {
+		return base + " - " + label
+	}
+	return base
+}
+
+// CalendarName returns a stable, sortable calendar name and its REG label.
+func CalendarName(from map[string]string, number int) string {
+	base := fmt.Sprintf("Calendar %02d", number)
+	if label := resolveLabel(from, "MT"+strconv.Itoa(number)+"_DESCR"); label != "" {
+		return base + " - " + label
+	}
+	return base
 }
 
 type Attributes struct {
@@ -430,7 +447,7 @@ func (m ParamsMap) addDigitalAlarm(from map[string]string, static, read, write b
 func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 	for i := 1; i <= 32; i++ {
 		if from["Z"+fmt.Sprint(i)+"_SENSOR_CHN"] != "0" {
-			base := LabelOr(from, "Z"+fmt.Sprint(i)+"_DESCR", "Zone "+fmt.Sprint(i))
+			base := ZoneName(from, i)
 			if static {
 				m["Z"+fmt.Sprint(i)+"_OUTPUT"] = Attributes{
 					Name:          base + " state",
@@ -939,7 +956,7 @@ func (m ParamsMap) addEnergymeters(from map[string]string, static, read, write b
 
 func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool) {
 	for i := 1; i <= 8; i++ {
-		base := LabelOr(from, "MT"+fmt.Sprint(i)+"_DESCR", "Calendar "+fmt.Sprint(i))
+		base := CalendarName(from, i)
 		if from["MT"+fmt.Sprint(i)+"_XREF"] != "0" {
 			if static {
 				m["MT"+fmt.Sprint(i)+"_MODE"] = Attributes{

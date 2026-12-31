@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration#app-configuration
 name: Setecna REG system
-version: "1.4.8"
+version: "1.4.9"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
@@ -19,6 +19,22 @@ options:
   adv_int: false
   debug_dump: false
   additional_servers: ""
+  entities_global: true
+  entities_dhw: true
+  entities_analog_inputs: true
+  entities_digital_inputs: true
+  entities_alarms: true
+  entities_zones: true
+  entities_circuits: true
+  entities_sources: true
+  entities_dehumidifier: true
+  entities_energy_meters: true
+  entities_calendars: true
+  entities_solar: true
+  entities_opentherm: true
+  entities_device: true
+  entities_diagnostics: true
+  entities_climates: true
 schema:
   systemID: "str"
   username: "str"
@@ -31,5 +47,21 @@ schema:
   mqtt_password: "password?"
   debug_dump: bool
   additional_servers: "str?"
+  entities_global: bool
+  entities_dhw: bool
+  entities_analog_inputs: bool
+  entities_digital_inputs: bool
+  entities_alarms: bool
+  entities_zones: bool
+  entities_circuits: bool
+  entities_sources: bool
+  entities_dehumidifier: bool
+  entities_energy_meters: bool
+  entities_calendars: bool
+  entities_solar: bool
+  entities_opentherm: bool
+  entities_device: bool
+  entities_diagnostics: bool
+  entities_climates: bool
 services:
   - mqtt:want

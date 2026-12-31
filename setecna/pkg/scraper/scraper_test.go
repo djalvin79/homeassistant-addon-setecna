@@ -36,27 +36,78 @@ func TestAdditionalServersAreAppendedAndDeduplicated(t *testing.T) {
 	}
 }
 
-func TestLoginSwitchesServerAfterThreeFailures(t *testing.T) {
+func TestLoginSwitchesAfterOneFailureAndUsesFallback(t *testing.T) {
 	unavailable := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
 	}))
 	defer unavailable.Close()
 
+	fallback := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte(`<html><head><meta name="csrf-token" content="test-token"></head><body></body></html>`))
+			return
+		}
+		if r.Method == http.MethodPost {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer fallback.Close()
+
 	s := new(Scraper)
 	s.Init("TEST_SYSTEM", false, "")
-	s.servers = []string{unavailable.URL, "https://api.s5a.eu"}
+	s.servers = []string{unavailable.URL, fallback.URL}
 	s.client.Timeout = time.Second
 	s.setServerURLs("TEST_SYSTEM")
 
-	for i := 0; i < failoverLimit; i++ {
-		if err := s.Login("user", "password"); err == nil {
-			t.Fatal("expected login failure")
-		}
+	if err := s.Login("user", "password"); err == nil {
+		t.Fatal("expected primary login failure")
 	}
 	if s.activeServer != 1 {
-		t.Fatalf("active server = %d, want 1 after %d failures", s.activeServer, failoverLimit)
+		t.Fatalf("active server = %d, want 1 after the first failed attempt", s.activeServer)
 	}
-	if s.loginURL != "https://api.s5a.eu/login" {
-		t.Fatalf("login URL = %q, want API fallback", s.loginURL)
+	if s.loginURL != fallback.URL+"/login" {
+		t.Fatalf("login URL = %q, want fallback endpoint", s.loginURL)
+	}
+	if err := s.Login("user", "password"); err != nil {
+		t.Fatalf("fallback login failed: %v", err)
+	}
+}
+
+func TestPrimaryProbeRunsEveryTwoMinutesAndReturnsOnRecovery(t *testing.T) {
+	requests := 0
+	primary := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.Method == http.MethodGet {
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte(`<html><head><meta name="csrf-token" content="test-token"></head><body></body></html>`))
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer primary.Close()
+
+	s := new(Scraper)
+	s.Init("TEST_SYSTEM", false, "")
+	s.servers = []string{primary.URL, "https://api.s5a.eu"}
+	s.activeServer = 1
+	s.user, s.password = "user", "password"
+	s.lastPrimaryCheck = time.Now()
+	s.setServerURLsFromCurrent()
+
+	s.MaybeReturnToPrimary()
+	if s.activeServer != 1 || requests != 0 {
+		t.Fatalf("primary was probed before two minutes: active=%d requests=%d", s.activeServer, requests)
+	}
+
+	s.lastPrimaryCheck = time.Now().Add(-primaryProbeInterval)
+	s.MaybeReturnToPrimary()
+	if s.activeServer != 0 {
+		t.Fatalf("active server = %d, want primary (0) after successful probe", s.activeServer)
+	}
+	if requests < 2 {
+		t.Fatalf("primary probe made %d requests, want GET and POST", requests)
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -45,6 +47,7 @@ func main() {
 	if err != nil {
 		debugDump = false
 	}
+	groups := loadEntityGroups()
 
 	if mqttPort == "" {
 		mqttPort = "1883"
@@ -72,7 +75,7 @@ func main() {
 	}
 	log.Print("Connected to remote Setercna servers")
 
-	go do(mqttServer, scraper)
+	go do(mqttServer, scraper, groups)
 
 	quitChannel := make(chan os.Signal, 1)
 	signal.Notify(quitChannel, syscall.SIGINT, syscall.SIGTERM)
@@ -83,7 +86,7 @@ func main() {
 	log.Println("Service stopped")
 }
 
-func do(m *mqtt.MqttServer, s *scraper.Scraper) {
+func do(m *mqtt.MqttServer, s *scraper.Scraper, groups map[string]bool) {
 
 	var message []byte
 	var fetchError, err error = nil, nil
@@ -138,7 +141,7 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper) {
 	}
 
 	// MANAGE HA BUILT-IN ENTITIES
-	if advInt && !isReadonly {
+	if advInt && !isReadonly && groups["climates"] && groups["zones"] {
 		// CREATE CLIMATE
 		configMessages := homeassistant.CreateClimates(responseMap, systemID)
 		m.BatchPublish(configMessages, 100)
@@ -152,19 +155,22 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper) {
 	toRemoveParams := make(models.ParamsMap)
 	toRemoveParams.AddDisabledParams(responseMap, isReadonly)
 	for paramKey, paramAttributes := range toRemoveParams {
-		removeMessage := mqtt.Message{
-			Topic:   "homeassistant/" + paramAttributes.EntityType + "/" + systemID + "_" + paramKey + "/config",
-			Message: "",
-			Qos:     0,
-			Retain:  true,
-		}
-		m.Publish(removeMessage)
-		time.Sleep(time.Millisecond * 100)
+		publishEntityRemoval(m, systemID, paramKey, paramAttributes)
 	}
 
-	// CREATE OR UPDATE HA ENTITIES
+	// Build the complete active discovery map first. Excluded families are
+	// explicitly removed with retained empty discovery payloads, so changing a
+	// configuration toggle also cleans up entities created by earlier versions.
+	allParams := make(models.ParamsMap)
+	allParams.AddEnabledParams(responseMap, isReadonly)
 	params := make(models.ParamsMap)
-	params.AddEnabledParams(responseMap, isReadonly)
+	for paramKey, paramAttributes := range allParams {
+		if !entityGroupEnabled(paramKey, paramAttributes, groups) {
+			publishEntityRemoval(m, systemID, paramKey, paramAttributes)
+			continue
+		}
+		params[paramKey] = paramAttributes
+	}
 	for paramKey, paramAttributes := range params {
 		// if _, ok := responseMap[paramKey]; ok { // Removed because LAST_UPDATE is not part of responseMap, maby I should add it and re-enable this check
 		switch paramAttributes.EntityType {
@@ -247,6 +253,88 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper) {
 			}
 		}
 	}
+}
+
+func loadEntityGroups() map[string]bool {
+	names := []string{
+		"global", "dhw", "analog_inputs", "digital_inputs", "alarms",
+		"zones", "circuits", "sources", "dehumidifier", "energy_meters",
+		"calendars", "solar", "opentherm", "device", "diagnostics", "climates",
+	}
+	groups := make(map[string]bool, len(names))
+	for _, name := range names {
+		envName := "ENTITIES_" + strings.ToUpper(name)
+		raw := strings.TrimSpace(os.Getenv(envName))
+		enabled := true // Missing options on an existing installation preserve today's behavior.
+		if raw != "" {
+			value, parseErr := strconv.ParseBool(raw)
+			if parseErr != nil {
+				log.Printf("[config] invalid %s value %q; keeping enabled", envName, raw)
+			} else {
+				enabled = value
+			}
+		}
+		groups[name] = enabled
+	}
+	return groups
+}
+
+func entityGroupFor(id string) string {
+	switch {
+	case strings.HasPrefix(id, "FAIN"):
+		return "analog_inputs"
+	case strings.HasPrefix(id, "FDIN"):
+		return "digital_inputs"
+	case strings.HasPrefix(id, "FALDIN"), strings.HasPrefix(id, "ALARM_"), id == "ANY_ALARM":
+		return "alarms"
+	case strings.HasPrefix(id, "Z"):
+		return "zones"
+	case strings.HasPrefix(id, "C"):
+		return "circuits"
+	case strings.HasPrefix(id, "S") && len(id) > 1 && id[1] >= '1' && id[1] <= '3':
+		return "sources"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8':
+		return "dehumidifier"
+	case strings.HasPrefix(id, "EM"):
+		return "energy_meters"
+	case strings.HasPrefix(id, "MT"):
+		return "calendars"
+	case strings.HasPrefix(id, "SOLAR_"):
+		return "solar"
+	case strings.HasPrefix(id, "OT_"):
+		return "opentherm"
+	case strings.HasPrefix(id, "ACS_"), id == "GLOBAL_T_ACS", id == "GLOBAL_SET_ACS", strings.HasPrefix(id, "GLOBAL_ACS"):
+		return "dhw"
+	case strings.HasPrefix(id, "GLOBAL_"):
+		return "global"
+	case id == "FIRMWARE_RELEASE", id == "DOT_RELEASE", id == "LAST_UPDATE":
+		return "device"
+	default:
+		return ""
+	}
+}
+
+func entityGroupEnabled(id string, attr models.Attributes, groups map[string]bool) bool {
+	if attr.EntityCategory == "diagnostic" && !groups["diagnostics"] {
+		return false
+	}
+	group := entityGroupFor(id)
+	if group == "" {
+		return true
+	}
+	enabled, ok := groups[group]
+	return !ok || enabled
+}
+
+func publishEntityRemoval(m *mqtt.MqttServer, systemID, paramKey string, attributes models.Attributes) {
+	removeMessage := mqtt.Message{
+		Topic:   "homeassistant/" + attributes.EntityType + "/" + systemID + "_" + paramKey + "/config",
+		Message: "",
+		Qos:     0,
+		Retain:  true,
+	}
+	m.Publish(removeMessage)
+	time.Sleep(time.Millisecond * 100)
 }
 
 // formatSwVersion builds the device-block sw_version from the station's firmware
