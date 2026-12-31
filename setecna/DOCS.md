@@ -57,3 +57,7 @@ Leave them empty to use auto-detection. When `mqtt_host` is set, the manual valu
 - `debug_dump`:
     - `ON` = on the next start, the add-on writes two files to your Home Assistant `/share` folder: `setecna_getres_dump.json` (the full raw data the station returns) and `setecna_unmapped_ids.json` (parameters the add-on does **not** currently expose as entities). These help identify additional data that could be integrated. **Turn it back OFF after capturing** — the dump contains your station telemetry and `systemID`, so review/redact before sharing it publicly.
     - `OFF` = no debug files are written (default).
+
+### Zone 19 comfort forcing switch (v1.4.5)
+
+When zone 19 is present in the controller response and the add-on is writable, the add-on exposes a dedicated MQTT switch named **Zone 19 comfort forcing**. Turning it **ON** writes `Z19_FORCING=3` (forced comfort); turning it **OFF** writes `Z19_FORCING=0` (automatic mode, returning control to the zone's configured clock/calendar). The existing `Z19_FORCING` select is retained unchanged for compatibility. The switch is a separate entity and derives its state from that select, so the two controls stay synchronized. This switch is intended for zone 19 as a timed recirculation-pump control, not as a thermostat.
