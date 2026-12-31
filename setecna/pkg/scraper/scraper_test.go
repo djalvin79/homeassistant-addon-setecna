@@ -119,14 +119,14 @@ func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
 
-	comfortGeneration := s.setPendingCommand("Z19_FORCING", "3")
+	comfortGeneration := s.setPendingCommand("Z19_FORCING", "3", "select")
 	if !s.markPendingCommandSent("Z19_FORCING", comfortGeneration) {
 		t.Fatal("comfort command should be marked as sent")
 	}
 
 	// Automatic is selected before the REG confirms Comfort. It must replace
 	// the target, and a late Comfort value must not confirm or overwrite it.
-	autoGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	autoGeneration := s.setPendingCommand("Z19_FORCING", "0", "select")
 	if autoGeneration == comfortGeneration {
 		t.Fatal("successive commands must have distinct generations")
 	}
@@ -160,8 +160,8 @@ func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
 
 func TestPendingCommandCannotBeClearedByOlderRequest(t *testing.T) {
 	s := new(Scraper)
-	oldGeneration := s.setPendingCommand("Z19_FORCING", "3")
-	newGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	oldGeneration := s.setPendingCommand("Z19_FORCING", "3", "select")
+	newGeneration := s.setPendingCommand("Z19_FORCING", "0", "select")
 	if s.clearPendingCommand("Z19_FORCING", oldGeneration) {
 		t.Fatal("older request unexpectedly cleared the newer pending command")
 	}
@@ -173,7 +173,7 @@ func TestPendingCommandCannotBeClearedByOlderRequest(t *testing.T) {
 func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
-	generation := s.setPendingCommand("Z19_FORCING", "0")
+	generation := s.setPendingCommand("Z19_FORCING", "0", "select")
 
 	// An existing REG value equal to the requested target is not confirmation
 	// until the corresponding HTTP write has completed.
@@ -200,7 +200,7 @@ func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
 func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
-	generation := s.setPendingCommand("Z19_FORCING", "3")
+	generation := s.setPendingCommand("Z19_FORCING", "3", "select")
 	if !s.markPendingCommandSent("Z19_FORCING", generation) {
 		t.Fatal("command should be marked as sent")
 	}
@@ -221,5 +221,16 @@ func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
 	}
 	if _, ok := s.pendingCommands["Z19_FORCING"]; ok {
 		t.Fatal("expired pending command was not cleared")
+	}
+}
+
+
+func TestCommandStateMessagePublishesRequestedRawValueToExistingEntityTopic(t *testing.T) {
+	got := commandStateMessage("SYS", "number", "Z7_SET_RH", "625")
+	if got.Topic != "homeassistant/number/SYS_Z7_SET_RH" {
+		t.Fatalf("state topic = %q", got.Topic)
+	}
+	if got.Message != "625" || !got.Retain {
+		t.Fatalf("optimistic state payload/retain = %#v", got)
 	}
 }
