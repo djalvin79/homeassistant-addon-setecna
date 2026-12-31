@@ -291,8 +291,14 @@ func TestPendingTimeoutRestoresLastKnownValueWhenREGDeltaOmitsParameter(t *testi
 	var emptyDelta Response
 	emptyDelta.fetchSequence = 1
 	got := s.FilterPendingValues(emptyDelta, "SYS", params)
-	if len(got) != 1 || got[0].Topic != "homeassistant/select/SYS_MT7_FORCING" || got[0].Message != "0" {
-		t.Fatalf("last REG-confirmed calendar value was not restored: %#v", got)
+	if len(got) != 2 {
+		t.Fatalf("expected restored state and timeout diagnostic, got: %#v", got)
+	}
+	if got[0].Topic != "homeassistant/select/SYS_MT7_FORCING" || got[0].Message != "0" || !got[0].Retain {
+		t.Fatalf("last REG-confirmed calendar value was not restored: %#v", got[0])
+	}
+	if got[1].Topic != "homeassistant/sensor/SYS_MT7_FORCING_STATUS" || got[1].Message != "Timed out" || !got[1].Retain {
+		t.Fatalf("timeout diagnostic was not published: %#v", got[1])
 	}
 }
 
