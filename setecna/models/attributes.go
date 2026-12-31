@@ -104,12 +104,15 @@ func (m ParamsMap) AddEnabledParams(from map[string]string, isReadOnly bool) {
 	m.addSolar(from, true, isReadOnly, !isReadOnly)
 	m.addOpenTherm(from, true, isReadOnly, !isReadOnly)
 	m.addDevice(from, true, isReadOnly, !isReadOnly)
-	// Keep command progress separate from the four selectable REG presets.
-	if forcing, ok := m["Z19_FORCING"]; ok && forcing.EntityType == "select" {
-		m["Z19_FORCING_STATUS"] = Attributes{
-			Name:           ZoneName(from, 19) + " command status",
-			EntityType:     "sensor",
-			EntityCategory: "diagnostic",
+	// Expose a separate diagnostic status sensor for every writable select.
+	// The select keeps its valid option list; progress is never injected as an option.
+	for id, attr := range m {
+		if attr.EntityType == "select" {
+			m[id+"_STATUS"] = Attributes{
+				Name:           attr.Name + " command status",
+				EntityType:     "sensor",
+				EntityCategory: "diagnostic",
+			}
 		}
 	}
 	m.markDiagnostics()
@@ -134,7 +137,11 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	// Clear the retained MQTT discovery config for the legacy Zone 19 switch
 	// created by v1.4.5. This is a cleanup tombstone, not an exposed entity.
 	m["Z19_FORCE_COMFORT"] = Attributes{EntityType: "switch"}
-	m["Z19_FORCING_STATUS"] = Attributes{EntityType: "sensor"}
+	for id, attr := range m {
+		if attr.EntityType == "select" {
+			m[id+"_STATUS"] = Attributes{EntityType: "sensor"}
+		}
+	}
 	m.markDiagnostics()
 }
 

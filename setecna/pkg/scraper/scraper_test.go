@@ -119,14 +119,14 @@ func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
 
-	comfortGeneration := s.setPendingCommand("Z19_FORCING", "3")
+	comfortGeneration := s.setPendingCommand("Z19_FORCING", "3", "select")
 	if !s.markPendingCommandSent("Z19_FORCING", comfortGeneration) {
 		t.Fatal("comfort command should be marked as sent")
 	}
 
 	// Automatic is selected before the REG confirms Comfort. It must replace
 	// the target, and a late Comfort value must not confirm or overwrite it.
-	autoGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	autoGeneration := s.setPendingCommand("Z19_FORCING", "0", "select")
 	if autoGeneration == comfortGeneration {
 		t.Fatal("successive commands must have distinct generations")
 	}
@@ -160,8 +160,8 @@ func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
 
 func TestPendingCommandCannotBeClearedByOlderRequest(t *testing.T) {
 	s := new(Scraper)
-	oldGeneration := s.setPendingCommand("Z19_FORCING", "3")
-	newGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	oldGeneration := s.setPendingCommand("Z19_FORCING", "3", "select")
+	newGeneration := s.setPendingCommand("Z19_FORCING", "0", "select")
 	if s.clearPendingCommand("Z19_FORCING", oldGeneration) {
 		t.Fatal("older request unexpectedly cleared the newer pending command")
 	}
@@ -173,7 +173,7 @@ func TestPendingCommandCannotBeClearedByOlderRequest(t *testing.T) {
 func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
-	generation := s.setPendingCommand("Z19_FORCING", "0")
+	generation := s.setPendingCommand("Z19_FORCING", "0", "select")
 
 	// An existing REG value equal to the requested target is not confirmation
 	// until the corresponding HTTP write has completed.
@@ -200,7 +200,7 @@ func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
 func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
 	s := new(Scraper)
 	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
-	generation := s.setPendingCommand("Z19_FORCING", "3")
+	generation := s.setPendingCommand("Z19_FORCING", "3", "select")
 	if !s.markPendingCommandSent("Z19_FORCING", generation) {
 		t.Fatal("command should be marked as sent")
 	}
@@ -221,5 +221,109 @@ func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
 	}
 	if _, ok := s.pendingCommands["Z19_FORCING"]; ok {
 		t.Fatal("expired pending command was not cleared")
+	}
+}
+
+
+func TestCommandStateMessagePublishesRequestedRawValueToExistingEntityTopic(t *testing.T) {
+	got := commandStateMessage("SYS", "number", "Z7_SET_RH", "625")
+	if got.Topic != "homeassistant/number/SYS_Z7_SET_RH" {
+		t.Fatalf("state topic = %q", got.Topic)
+	}
+	if got.Message != "625" || !got.Retain {
+		t.Fatalf("optimistic state payload/retain = %#v", got)
+	}
+}
+
+
+func TestFilterPendingValuesConfirmsGenericNumericSetpoint(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"Z7_SET_RH": models.Attributes{EntityType: "number"}}
+	var initial Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"500"}]}`), &initial); err != nil {
+		t.Fatal(err)
+	}
+	s.FilterPendingValues(initial, "SYS", params) // cache last REG-confirmed value
+
+	generation := s.setPendingCommand("Z7_SET_RH", "625", "number")
+	if !s.markPendingCommandSent("Z7_SET_RH", generation) {
+		t.Fatal("setpoint command should be marked as sent")
+	}
+
+	var stale Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"500"}]}`), &stale); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 {
+		t.Fatalf("stale setpoint readback was published: %#v", got)
+	}
+
+	var confirmed Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"625"}]}`), &confirmed); err != nil {
+		t.Fatal(err)
+	}
+	confirmed.fetchSequence = 1
+	got := s.FilterPendingValues(confirmed, "SYS", params)
+	if len(got) != 1 || got[0].Topic != "homeassistant/number/SYS_Z7_SET_RH" || got[0].Message != "625" {
+		t.Fatalf("confirmed numeric setpoint was not published: %#v", got)
+	}
+}
+
+func TestPendingTimeoutRestoresLastKnownValueWhenREGDeltaOmitsParameter(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"MT7_FORCING": models.Attributes{EntityType: "select"}}
+	var initial Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"MT7_FORCING","V":"0"}]}`), &initial); err != nil {
+		t.Fatal(err)
+	}
+	s.FilterPendingValues(initial, "SYS", params)
+
+	generation := s.setPendingCommand("MT7_FORCING", "3", "select")
+	if !s.markPendingCommandSent("MT7_FORCING", generation) {
+		t.Fatal("calendar command should be marked as sent")
+	}
+	s.pendingMu.Lock()
+	pending := s.pendingCommands["MT7_FORCING"]
+	pending.issuedAt = time.Now().Add(-3 * time.Minute)
+	s.pendingCommands["MT7_FORCING"] = pending
+	s.pendingMu.Unlock()
+
+	var emptyDelta Response
+	emptyDelta.fetchSequence = 1
+	got := s.FilterPendingValues(emptyDelta, "SYS", params)
+	if len(got) != 2 {
+		t.Fatalf("expected restored state and timeout diagnostic, got: %#v", got)
+	}
+	if got[0].Topic != "homeassistant/select/SYS_MT7_FORCING" || got[0].Message != "0" || !got[0].Retain {
+		t.Fatalf("last REG-confirmed calendar value was not restored: %#v", got[0])
+	}
+	if got[1].Topic != "homeassistant/sensor/SYS_MT7_FORCING_STATUS" || got[1].Message != "Timed out" || !got[1].Retain {
+		t.Fatalf("timeout diagnostic was not published: %#v", got[1])
+	}
+}
+
+
+func TestCommandStatusMessageUsesPerSelectDiagnosticTopic(t *testing.T) {
+	got := commandStatusMessage("SYS", "MT7_FORCING", "Updating...")
+	if got.Topic != "homeassistant/sensor/SYS_MT7_FORCING_STATUS" || got.Message != "Updating..." || !got.Retain {
+		t.Fatalf("unexpected select status message: %#v", got)
+	}
+}
+
+func TestWritableSelectGetsDedicatedDiagnosticStatusEntity(t *testing.T) {
+	from := map[string]string{
+		"Z19_DESCR": "218", "_XFREEDESC27": "Ricircolo",
+		"Z19_ZONE_XREF": "1", "Z19_SENSOR_CHN": "0", "Z19_FORCING": "0",
+		"MT7_DESCR": "218", "MT7_FORCING": "0",
+	}
+	params := models.ParamsMap{}
+	params.AddEnabledParams(from, false)
+	for _, id := range []string{"Z19_FORCING", "MT7_FORCING"} {
+		if attr, ok := params[id]; !ok || attr.EntityType != "select" {
+			t.Fatalf("%s not exposed as select", id)
+		}
+		if attr, ok := params[id+"_STATUS"]; !ok || attr.EntityType != "sensor" || attr.EntityCategory != "diagnostic" {
+			t.Fatalf("%s status diagnostic sensor missing or invalid: %#v", id, attr)
+		}
 	}
 }
