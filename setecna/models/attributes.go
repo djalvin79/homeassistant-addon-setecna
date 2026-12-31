@@ -548,7 +548,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						Name:          base + " comfort forcing",
 						EntityType:      "switch",
 						StateFrom:       "select/Z19_FORCING",
-						CommandTemplate: '{% if value == "ON" %}3{% else %}0{% endif %}',
+						CommandTemplate: "{% if value == \"ON\" %}3{% else %}0{% endif %}",
 						ValueTemplate:   "{% if value | int == 3 %}ON{% else %}OFF{% endif %}",
 					}
 				}
