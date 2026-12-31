@@ -1,0 +1,32 @@
+name: Add-on validation
+
+on:
+  push:
+    branches:
+      - feature/plus-compat-1.4.5
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Lint Home Assistant add-on
+        uses: frenck/action-addon-linter@v2.21
+        with:
+          path: "./setecna"
+
+  build-amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Build add-on (test only)
+        uses: home-assistant/builder@2025.11.0
+        with:
+          args: |
+            --test \
+            --amd64 \
+            --target /data/setecna \
+            --image "setecna" \
+            --addon
