@@ -2,7 +2,7 @@
 
 ## 1.4.5
 
-- **Zone 19 – dedicated comfort-forcing switch:** when zone 19 is detected and the add-on is writable, expose a dedicated Home Assistant switch. ON sends Z19_FORCING=3 (forced comfort); OFF sends Z19_FORCING=0 (automatic/calendar control). The switch reads its state from the existing Z19_FORCING select state topic, so both controls remain synchronized.
+- **Zone 19 – dedicated comfort-forcing switch:** when the configured pump-only zone 19 is detected (even with SENSOR_CHN=0) and the add-on is writable, expose a dedicated Home Assistant switch. ON sends Z19_FORCING=3 (forced comfort); OFF sends Z19_FORCING=0 (automatic/calendar control). The switch state is mirrored directly from the raw Z19_FORCING value; commands are sent through the existing Setecna parameter write path. This avoids creating a thermostat or requiring a room-temperature sensor.
 - **History compatibility:** keep the existing Z19_FORCING select and all existing sensor/climate parameter IDs. The new switch uses a new unique ID (<systemID>_Z19_FORCE_COMFORT); it does not replace an existing entity or change its domain.
 - **Add-on metadata:** set the add-on version to 1.4.5 and correct repository links to this fork.
 - **Documentation:** describe the zone 19 switch and its exact ON/OFF semantics. OFF restores automatic scheduling; it does not force the pump off.
