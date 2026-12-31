@@ -1,3 +1,11 @@
+## 1.4.9
+
+- **REG label decoding:** correctly resolve the extended free-text descriptor range (including references 192–239). Zone 19 now resolves descriptor 218 to the REG label **Ricircolo**.
+- **Sortable zone and calendar names:** zones and their related Climate entities use `Zona NN - nome REG`; calendars use `Calendar NN - nome REG`. Two-digit numbering keeps entities in numeric order in Home Assistant. MQTT topics, unique IDs and parameter identifiers are unchanged.
+- **Server failover:** after the first failed login on the primary portal, wait 10 seconds and try the next configured endpoint instead of waiting for three failures. While on a fallback, continue probing the primary every two minutes and return automatically as soon as it accepts login. Server changes still force a full data refresh.
+- **Entity-family configuration:** add independent enable/disable options for general entities, DHW, analog and digital inputs, alarms, zones, circuits, sources, dehumidifiers/VMC, energy meters, calendars, solar thermal, OpenTherm, device diagnostics, diagnostic sensors and native Climate entities. All options default to enabled. Disabled families have their retained MQTT discovery entries cleared; re-enabling a family recreates its entities.
+- **Compatibility:** retain the existing sensor unique IDs, MQTT state topics, calendar identifiers and parameter mappings so existing Recorder history and automations are not intentionally reset. The obsolete discovery cleanup record remains to remove stale configuration from earlier installations.
+
 ## 1.4.8
 
 - **Build system migration:** remove deprecated `build.yaml` and the retired Home Assistant legacy builder action. Builds now use Docker BuildKit and the maintained Home Assistant composite actions.
@@ -13,20 +21,10 @@
 
 ## 1.4.6
 
-- **Zone 19:** removed the dedicated comfort switch; the existing Calendar 7 forcing selector remains the supported way to force comfort for the pump-only zone.
-- **Calendar names:** calendar entities now resolve their REG free-text descriptors in the same way as zones, circuits and sources; entity IDs and MQTT discovery keys remain unchanged.
+- **Calendar names:** calendar entities resolve their REG free-text descriptors; entity IDs and MQTT discovery keys remain unchanged.
 - **Server failover:** try `https://s5a.eu` first, then `https://api.s5a.eu` and user-configured additional servers. After three failed login attempts within two minutes, switch to the next server. When running on a fallback, probe the primary every two minutes and automatically return when login succeeds. Switching server clears the delta timestamp so the next fetch is a full refresh.
 - **Configuration:** add optional `additional_servers` setting (comma-, semicolon-, or newline-separated hostnames/URLs).
 - **Retry cadence:** reduce login retry wait to 10 seconds so the three-failure threshold is reached within the configured two-minute window.
-- **Preserved fork fixes:** signed negative temperature decoding, automatic session relogin with a fresh cookie jar/full refresh, and LAST_UPDATE timestamp publication remain in place.
-
-## 1.4.5
-
-- **Zone 19 – dedicated comfort-forcing switch:** detect the configured pump-only zone 19 from its descriptor and Z19_FORCING parameter, even though SENSOR_CHN=0. When the add-on is writable, expose a dedicated Home Assistant switch. ON sends Z19_FORCING=3 (forced comfort); OFF sends Z19_FORCING=0 (automatic/calendar control). The switch state is mirrored directly from the raw Z19_FORCING value.
-- **History compatibility:** keep existing parameter keys and discovery IDs unchanged. The new switch uses a new unique ID (<systemID>_Z19_FORCE_COMFORT); it does not replace an existing entity or change its domain.
-- **Command path:** the switch sends its command through the existing MQTT subscription and Setecna parameter-write path, targeting Z19_FORCING.
-- **Add-on metadata:** set the add-on version to 1.4.5 and correct repository links to this fork.
-- **Documentation:** describe the pump-only zone behavior and the exact ON/OFF semantics. OFF restores automatic scheduling; it does not force the pump off.
 - **Preserved fork fixes:** signed negative temperature decoding, automatic session relogin with a fresh cookie jar/full refresh, and LAST_UPDATE timestamp publication remain in place.
 
 <!-- https://developers.home-assistant.io/docs/add-ons/presentation#keeping-a-changelog -->
