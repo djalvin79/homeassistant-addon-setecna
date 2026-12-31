@@ -310,7 +310,7 @@ func TestWritableSelectGetsDedicatedDiagnosticStatusEntity(t *testing.T) {
 		"Z19_ZONE_XREF": "1", "Z19_SENSOR_CHN": "0", "Z19_FORCING": "0",
 		"MT7_DESCR": "218", "MT7_FORCING": "0",
 	}
-	params := ParamsMap{}
+	params := models.ParamsMap{}
 	params.AddEnabledParams(from, false)
 	for _, id := range []string{"Z19_FORCING", "MT7_FORCING"} {
 		if attr, ok := params[id]; !ok || attr.EntityType != "select" {
