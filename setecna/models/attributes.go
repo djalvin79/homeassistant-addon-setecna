@@ -78,6 +78,9 @@ func (m ParamsMap) AddEnabledParams(from map[string]string, isReadOnly bool) {
 	m.addDigitalInput(from, true, isReadOnly, !isReadOnly)
 	m.addDigitalAlarm(from, true, isReadOnly, !isReadOnly)
 	m.addZones(from, true, isReadOnly, !isReadOnly)
+	if !isReadOnly {
+		m.addZone19ComfortSwitch(from)
+	}
 	m.addCircuits(from, true, isReadOnly, !isReadOnly)
 	m.addSources(from, true, isReadOnly, !isReadOnly)
 	m.addDehumidifier(from, true, isReadOnly, !isReadOnly)
@@ -97,6 +100,9 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	m.addDigitalInput(from, false, !isReadOnly, isReadOnly)
 	m.addDigitalAlarm(from, false, !isReadOnly, isReadOnly)
 	m.addZones(from, false, !isReadOnly, isReadOnly)
+	if isReadOnly {
+		m.addZone19ComfortSwitch(from)
+	}
 	m.addCircuits(from, false, !isReadOnly, isReadOnly)
 	m.addSources(from, false, !isReadOnly, isReadOnly)
 	m.addDehumidifier(from, false, !isReadOnly, isReadOnly)
@@ -540,18 +546,6 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 				}
 			}
 			if write {
-				// Dedicated Home Assistant switch for zone 19: ON forces comfort (3),
-				// OFF restores automatic scheduling (0). Keep the original select
-				// entity untouched so existing entity IDs and history remain intact.
-				if i == 19 {
-					m["Z19_FORCE_COMFORT"] = Attributes{
-						Name:          base + " comfort forcing",
-						EntityType:      "switch",
-						StateFrom:       "select/Z19_FORCING",
-						CommandTemplate: "{% if value == \"ON\" %}3{% else %}0{% endif %}",
-						ValueTemplate:   "{% if value | int == 3 %}ON{% else %}OFF{% endif %}",
-					}
-				}
 				m["Z"+fmt.Sprint(i)+"_FORCING"] = Attributes{
 					Name:            base + " preset",
 					Options:         []string{"automatic", "forced off", "forced economy", "forced comfort"},
@@ -647,6 +641,24 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 				}
 			}
 		}
+	}
+}
+
+// addZone19ComfortSwitch exposes the pump-only zone 19 independently of
+// SENSOR_CHN. Its controller record has a configured descriptor and a
+// Z19_FORCING parameter, while SENSOR_CHN is 0 because it has no room sensor.
+func (m ParamsMap) addZone19ComfortSwitch(from map[string]string) {
+	if from["Z19_DESCR"] == "" || from["Z19_DESCR"] == "0" {
+		return
+	}
+	if _, ok := from["Z19_FORCING"]; !ok {
+		return
+	}
+	m["Z19_FORCE_COMFORT"] = Attributes{
+		Name:            "Zone 19 comfort forcing",
+		EntityType:      "switch",
+		CommandTemplate: "{% if value == \"ON\" %}3{% else %}0{% endif %}",
+		ValueTemplate:   "{% if value | int == 3 %}ON{% else %}OFF{% endif %}",
 	}
 }
 
