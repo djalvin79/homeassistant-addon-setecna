@@ -97,9 +97,6 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	m.addDigitalInput(from, false, !isReadOnly, isReadOnly)
 	m.addDigitalAlarm(from, false, !isReadOnly, isReadOnly)
 	m.addZones(from, false, !isReadOnly, isReadOnly)
-	if isReadOnly {
-		m.addZone19ComfortSwitch(from)
-	}
 	m.addCircuits(from, false, !isReadOnly, isReadOnly)
 	m.addSources(from, false, !isReadOnly, isReadOnly)
 	m.addDehumidifier(from, false, !isReadOnly, isReadOnly)
