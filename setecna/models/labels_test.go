@@ -103,3 +103,16 @@ func TestTechnicalZoneForcingSelector(t *testing.T) {
 		t.Errorf("read-only Z19_FORCING type = %q, want sensor", got.EntityType)
 	}
 }
+
+
+func TestSelectStatusEntityIsGeneratedForEveryWritableSelect(t *testing.T) {
+	from := map[string]string{
+		"Z19_DESCR": "218", "_XFREEDESC27": "Ricircolo",
+		"Z19_ZONE_XREF": "1", "Z19_SENSOR_CHN": "0", "Z19_FORCING": "0",
+	}
+	params := ParamsMap{}
+	params.AddEnabledParams(from, false)
+	if attr, ok := params["Z19_FORCING_STATUS"]; !ok || attr.EntityType != "sensor" {
+		t.Fatalf("Z19 select diagnostic status missing: %#v", attr)
+	}
+}
