@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/Ingordigia/homeassistant-addon-setecna/models"
@@ -147,6 +148,11 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 	return msgs
 }
 
+type pendingCommand struct {
+ value string
+ issuedAt time.Time
+}
+
 type Scraper struct {
 	client          *http.Client
 	user            string
@@ -162,6 +168,8 @@ type Scraper struct {
 	systemID        string
 	activeServer    int
 	lastPrimaryCheck time.Time
+ pendingMu sync.Mutex
+ pendingCommands map[string]pendingCommand
 }
 
 func (s *Scraper) push(key string, value string) (err error) {
@@ -180,6 +188,10 @@ func (s *Scraper) push(key string, value string) (err error) {
 	}
 
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
+		return fmt.Errorf("Setecna command %s=%s returned HTTP %d: %s", key, value, resp.StatusCode, strings.TrimSpace(string(body)))
+	}
 	return nil
 }
 
@@ -443,11 +455,53 @@ func (s *Scraper) Change(systemID string) broker.MessageHandler {
 		key := strings.Split(msg.Topic(), "/")[2]
 		if strings.HasPrefix(key, systemID) {
 			key = strings.TrimPrefix(key, systemID+"_")
-			log.Printf("Changing %s to %s\n", key, string(msg.Payload()))
-			s.push(key, string(msg.Payload()))
+			value := string(msg.Payload())
+			log.Printf("[command] sending %s=%s", key, value)
+			s.setPendingCommand(key, value)
+			if err := s.push(key, value); err != nil {
+				s.clearPendingCommand(key, value)
+				log.Printf("[command] %s=%s HTTP request failed: %v", key, value, err)
+			} else {
+				log.Printf("[command] %s=%s request sent; awaiting REG confirmation", key, value)
+			}
 		} else {
 			log.Printf("Received a message for another systemID: %s, ignoring\n", systemID)
 		}
 
 	}
+}
+
+// setPendingCommand prevents an older REG delta from overwriting a newly issued selector command.
+func (s *Scraper) setPendingCommand(key, value string) {
+ s.pendingMu.Lock(); defer s.pendingMu.Unlock()
+ if s.pendingCommands == nil { s.pendingCommands = make(map[string]pendingCommand) }
+ s.pendingCommands[key] = pendingCommand{value: value, issuedAt: time.Now()}
+}
+
+func (s *Scraper) clearPendingCommand(key, value string) {
+ s.pendingMu.Lock(); defer s.pendingMu.Unlock()
+ if p, ok := s.pendingCommands[key]; ok && p.value == value { delete(s.pendingCommands, key) }
+}
+
+// FilterPendingValues treats only a matching value in a subsequent REG response as confirmation.
+// A missing parameter in a delta keeps the command pending. After two minutes the real REG value is published.
+func (s *Scraper) FilterPendingValues(response Response, systemID string, params models.ParamsMap) []mqtt.Message {
+ msgs := response.GetUpdatedValues(systemID, params)
+ updated := make(map[string]string, len(response.Data))
+ for _, item := range response.Data { updated[item.ID] = string(item.V) }
+ s.pendingMu.Lock(); defer s.pendingMu.Unlock()
+ blocked := make(map[string]bool)
+ for key, p := range s.pendingCommands {
+  actual, present := updated[key]; if !present { continue }
+  if actual == p.value { delete(s.pendingCommands, key); log.Printf("[command] REG confirmed %s=%s", key, actual); continue }
+  if time.Since(p.issuedAt) >= 2*time.Minute { delete(s.pendingCommands, key); log.Printf("[command] confirmation timed out for %s=%s; actual REG value is %s", key, p.value, actual); continue }
+  blocked[key] = true; log.Printf("[command] ignoring stale REG value for %s: got %s, awaiting %s", key, actual, p.value)
+ }
+ if len(blocked) == 0 { return msgs }
+ filtered := msgs[:0]
+ for _, msg := range msgs {
+  skip := false; for key := range blocked { if strings.HasSuffix(msg.Topic, "_"+key) { skip = true; break } }
+  if !skip { filtered = append(filtered, msg) }
+ }
+ return filtered
 }
