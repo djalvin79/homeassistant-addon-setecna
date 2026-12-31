@@ -656,6 +656,36 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 			}
 		}
 	}
+	// Technical zones can be configured in the REG without an ambient sensor.
+	// Expose only their forcing selector: do not create fake temperature,
+	// humidity, setpoint or Climate entities for pump-only zones.
+	for i := 1; i <= 32; i++ {
+		n := fmt.Sprint(i)
+		if from["Z"+n+"_SENSOR_CHN"] != "0" ||
+			from["Z"+n+"_ZONE_XREF"] == "" || from["Z"+n+"_ZONE_XREF"] == "0" ||
+			from["Z"+n+"_DESCR"] == "" || from["Z"+n+"_DESCR"] == "0" {
+			continue
+		}
+		base := ZoneName(from, i)
+		if read {
+			m["Z"+n+"_FORCING"] = Attributes{
+				Name:          base + " preset",
+				EntityType:    "sensor",
+				DeviceClass:   "enum",
+				ValueTemplate: "{% if value == \"0\" %}automatic{% elif value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}{{ value }}{% endif %}",
+			}
+		}
+		if write {
+			m["Z"+n+"_FORCING"] = Attributes{
+				Name:            base + " preset",
+				Options:         []string{"automatic", "forced off", "forced economy", "forced comfort"},
+				EntityType:      "select",
+				ValueTemplate:   "{% if value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}automatic{% endif %}",
+				CommandTemplate: "{% if value == \"forced off\" %}1{% elif value == \"forced economy\" %}2{% elif value == \"forced comfort\" %}3{% else %}0{% endif %}",
+			}
+		}
+	}
+
 }
 
 func (m ParamsMap) addCircuits(from map[string]string, static, read, write bool) {
