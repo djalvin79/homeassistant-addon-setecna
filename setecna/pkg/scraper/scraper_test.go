@@ -1,10 +1,13 @@
 package scraper
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/Ingordigia/homeassistant-addon-setecna/models"
 )
 
 func TestNormalizeServerURL(t *testing.T) {
@@ -110,4 +113,33 @@ func TestPrimaryProbeRunsEveryTwoMinutesAndReturnsOnRecovery(t *testing.T) {
 	if requests < 2 {
 		t.Fatalf("primary probe made %d requests, want GET and POST", requests)
 	}
+}
+
+func TestFilterPendingValuesWaitsForREGConfirmation(t *testing.T) {
+ s := new(Scraper)
+ params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
+ s.setPendingCommand("Z19_FORCING", "3")
+ var stale Response
+ if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &stale); err != nil { t.Fatal(err) }
+ if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 { t.Fatalf("stale REG state was published: %#v", got) }
+ if _, ok := s.pendingCommands["Z19_FORCING"]; !ok { t.Fatal("pending command was cleared before confirmation") }
+ var confirmed Response
+ if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"3"}]}`), &confirmed); err != nil { t.Fatal(err) }
+ got := s.FilterPendingValues(confirmed, "SYS", params)
+ if len(got) != 1 || got[0].Message != "3" { t.Fatalf("confirmed REG state not published: %#v", got) }
+ if _, ok := s.pendingCommands["Z19_FORCING"]; ok { t.Fatal("pending command was not cleared after REG confirmation") }
+}
+
+func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
+ s := new(Scraper)
+ params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
+ s.setPendingCommand("Z19_FORCING", "3")
+ s.pendingMu.Lock()
+ p := s.pendingCommands["Z19_FORCING"]; p.issuedAt = time.Now().Add(-3 * time.Minute); s.pendingCommands["Z19_FORCING"] = p
+ s.pendingMu.Unlock()
+ var actual Response
+ if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &actual); err != nil { t.Fatal(err) }
+ got := s.FilterPendingValues(actual, "SYS", params)
+ if len(got) != 1 || got[0].Message != "0" { t.Fatalf("actual REG state not published after timeout: %#v", got) }
+ if _, ok := s.pendingCommands["Z19_FORCING"]; ok { t.Fatal("expired pending command was not cleared") }
 }
