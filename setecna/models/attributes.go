@@ -106,6 +106,9 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	m.addSolar(from, false, !isReadOnly, isReadOnly)
 	m.addOpenTherm(from, false, !isReadOnly, isReadOnly)
 	m.addDevice(from, false, !isReadOnly, isReadOnly)
+	// Clear the retained MQTT discovery config for the legacy Zone 19 switch
+	// created by v1.4.5. This is a cleanup tombstone, not an exposed entity.
+	m["Z19_FORCE_COMFORT"] = Attributes{EntityType: "switch"}
 	m.markDiagnostics()
 }
 
@@ -936,16 +939,17 @@ func (m ParamsMap) addEnergymeters(from map[string]string, static, read, write b
 
 func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool) {
 	for i := 1; i <= 8; i++ {
+		base := LabelOr(from, "MT"+fmt.Sprint(i)+"_DESCR", "Calendar "+fmt.Sprint(i))
 		if from["MT"+fmt.Sprint(i)+"_XREF"] != "0" {
 			if static {
 				m["MT"+fmt.Sprint(i)+"_MODE"] = Attributes{
-					Name:          "Calendar " + fmt.Sprint(i) + " mode",
+					Name:          base + " mode",
 					EntityType:    "sensor",
 					DeviceClass:   "enum",
 					ValueTemplate: "{% if value == \"1\" %}off{% elif value == \"2\" %}economy{% elif value == \"3\" %}comfort{% else %}{{ value }}{% endif %}",
 				}
 				m["MT"+fmt.Sprint(i)+"_XREF"] = Attributes{
-					Name:           "Calendar " + fmt.Sprint(i) + " reference",
+					Name:           base + " reference",
 					EntityType:     "sensor",
 					EntityCategory: "diagnostic",
 					ValueTemplate:  "{{ value | int }}",
@@ -953,7 +957,7 @@ func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool
 			}
 			if read {
 				m["MT"+fmt.Sprint(i)+"_FORCING"] = Attributes{
-					Name:          "Calendar " + fmt.Sprint(i) + " preset",
+					Name:          base + " preset",
 					EntityType:    "sensor",
 					DeviceClass:   "enum",
 					ValueTemplate: "{% if value == \"0\" %}automatic{% elif value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}{{ value }}{% endif %}",
@@ -961,7 +965,7 @@ func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool
 			}
 			if write {
 				m["MT"+fmt.Sprint(i)+"_FORCING"] = Attributes{
-					Name:            "Calendar " + fmt.Sprint(i) + " preset",
+					Name:            base + " preset",
 					Options:         []string{"automatic", "forced off", "forced economy", "forced comfort"},
 					EntityType:      "select",
 					ValueTemplate:   "{% if value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}automatic{% endif %}",

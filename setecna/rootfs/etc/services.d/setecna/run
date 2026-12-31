@@ -15,6 +15,7 @@ declare MQTT_PASSWORD
 declare ADV_INT
 declare READONLY
 declare DEBUG_DUMP
+declare SERVER_URLS
 
 ## Get the user config options.
 REG_SYSTEM_ID="$(bashio::config 'systemID')"
@@ -23,6 +24,7 @@ REG_PASSWORD="$(bashio::config 'password')"
 ADV_INT="$(bashio::config 'adv_int')"
 READONLY="$(bashio::config 'readonly')"
 DEBUG_DUMP="$(bashio::config 'debug_dump')"
+SERVER_URLS="$(bashio::config 'additional_servers')"
 
 # ------------------------------------------------------------------------------
 # Resolve the MQTT broker connection settings.
@@ -76,6 +78,7 @@ export MQTT_PASSWORD
 export ADV_INT
 export READONLY
 export DEBUG_DUMP
+export SERVER_URLS
 
 bashio::log.info "Starting Setecna add-on (systemID: ${REG_SYSTEM_ID}, broker: ${MQTT_HOST}:${MQTT_PORT})"
 

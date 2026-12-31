@@ -26,3 +26,7 @@ configuration:
   mqtt_password:
     name: MQTT password (manual)
     description: "Password for the manually configured MQTT broker. Leave empty for an anonymous broker."
+
+  additional_servers:
+    name: Additional server URLs
+    description: "Optional comma-, semicolon-, or newline-separated hostnames or URLs to try after the two built-in Setecna endpoints."
