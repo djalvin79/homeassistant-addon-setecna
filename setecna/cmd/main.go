@@ -196,14 +196,6 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper) {
 				log.Println(err)
 				return
 			}
-		case "switch":
-			comfortSwitch := new(models.Switch)
-			comfortSwitch.Init(systemID, paramKey, paramAttributes)
-			message, err = json.Marshal(comfortSwitch)
-			if err != nil {
-				log.Println(err)
-				return
-			}
 		}
 		configMessage := mqtt.Message{
 			Topic:   "homeassistant/" + paramAttributes.EntityType + "/" + systemID + "_" + paramKey + "/config",
