@@ -30,6 +30,7 @@ Once installed use the "configuration" tab to insert the following informations:
 
 ### Optional parameters
 - Additional server URLs (`additional_servers`): optional comma-, semicolon-, or newline-separated hostnames or URLs to try after the two built-in Setecna endpoints.
+- Entity groups: the `entities_*` options let you independently enable or disable each entity family. All groups default to `true`, preserving the current behavior on existing installations. Disabling a group removes its MQTT discovery configurations from Home Assistant; enabling it again recreates them.
 - Readonly:
     - `OFF` = All parameters will be created in HA as `sensors` or `binary_sensors`, disabling any possible interactions beetween Home Assistant and your REG system.
     - `ON` = Configuration parameters that you can change from Setecna web-interface will be created as `numbers` inside Home Assistant, enabling you to control your system inside Home Assistant
@@ -39,7 +40,7 @@ Once installed use the "configuration" tab to insert the following informations:
 
 ### Entity names
 
-Zones, circuits, sources, analog inputs and calendars are named after the **free-text labels you set in the Setecna REG configuration** (so a zone shows as the name you gave it instead of *"Zone 5"*). Items without a custom label fall back to a generic name. Renaming a zone in the web-interface changes the Home Assistant friendly name, but not the entity ID, so your automations and dashboards keep working.
+Zones and calendars use sortable names with a two-digit index and the REG label, for example **Zona 01 - Soggiorno PT** and **Calendar 07 - Ricircolo**. The same zone name is used by its related sensors and Climate entity. Other labelled families (circuits, sources and analog inputs) continue to use their REG free-text labels. Renaming a label changes only the Home Assistant friendly name; MQTT topics, discovery unique IDs and entity IDs remain unchanged.
 
 ### Energy meters (totals above 6553.5 kWh)
 
@@ -55,7 +56,7 @@ Leave them empty to use auto-detection. When `mqtt_host` is set, the manual valu
 
 ### Setecna server failover
 
-The add-on tries the primary portal `https://s5a.eu` first and the API host `https://api.s5a.eu` second. After three failed login attempts within two minutes, it automatically advances to the next configured server. While using a fallback server, it checks the primary portal every two minutes and switches back as soon as a login succeeds. A full data refresh is requested after a server change.
+The add-on tries the primary portal `https://s5a.eu` first. After one failed login attempt it waits 10 seconds and then tries the next configured server (first `https://api.s5a.eu`). While using a fallback, it probes the primary portal every two minutes and switches back as soon as login succeeds. Every server change clears the delta timestamp and triggers a full data refresh.
 
 Additional server addresses can be entered in **Additional server URLs** as a comma-, semicolon-, or newline-separated list. Enter hostnames (for example `backup.example.com`) or full `https://` URLs. The two built-in Setecna addresses are always tried first; duplicates are ignored.
 
@@ -65,4 +66,4 @@ Additional server addresses can be entered in **Additional server URLs** as a co
     - `ON` = on the next start, the add-on writes two files to your Home Assistant `/share` folder: `setecna_getres_dump.json` (the full raw data the station returns) and `setecna_unmapped_ids.json` (parameters the add-on does **not** currently expose as entities). These help identify additional data that could be integrated. **Turn it back OFF after capturing** — the dump contains your station telemetry and `systemID`, so review/redact before sharing it publicly.
     - `OFF` = no debug files are written (default).
 
-Zone 19 remains available through its REG calendar forcing parameter. For the pump-only zone, use the calendar selector associated with that zone (Calendar 7 in the referenced installation); forcing comfort starts the scheduled comfort behavior, while returning to automatic restores calendar control.
+A pump-only zone that has no room sensor can still be controlled through its associated REG calendar forcing parameter. Use the calendar linked to that zone; forcing comfort starts the scheduled comfort behavior, while returning to automatic restores calendar control.
