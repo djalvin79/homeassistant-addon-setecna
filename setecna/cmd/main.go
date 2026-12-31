@@ -24,6 +24,7 @@ var mqttHost string = os.Getenv("MQTT_HOST")
 var mqttPort string = os.Getenv("MQTT_PORT")
 var mqttUser string = os.Getenv("MQTT_USER")
 var mqttPassword string = os.Getenv("MQTT_PASSWORD")
+var additionalServers string = os.Getenv("SERVER_URLS")
 
 var advInt, isReadonly, debugDump bool
 
@@ -56,15 +57,15 @@ func main() {
 	mqttServer.Connect(mqttHost, mqttPort, mqttUser, mqttPassword, availabilityTopic)
 
 	scraper := new(scraper.Scraper)
-	scraper.Init(systemID, debugDump)
+	scraper.Init(systemID, debugDump, additionalServers)
 
 	// CONNECT TO SETECNA SERVERS
 	for {
 		err = scraper.Login(username, password)
 		if err != nil {
 			log.Print("Unable to login to Setecna servers: ", err)
-			log.Print("Try again in 30 seconds")
-			time.Sleep(time.Second * 30)
+			log.Print("Try again in 10 seconds")
+			time.Sleep(time.Second * 10)
 		} else {
 			break
 		}
@@ -227,6 +228,7 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper) {
 
 	// START MAIN LOOP
 	for {
+		s.MaybeReturnToPrimary()
 		if fetchError == nil {
 			// log.Println("------------------")
 			// log.Println(response)

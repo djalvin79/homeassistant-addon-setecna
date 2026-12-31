@@ -1,8 +1,8 @@
 # https://developers.home-assistant.io/docs/add-ons/configuration#add-on-config
 name: Setecna REG system
-version: "1.4.5"
+version: "1.4.6"
 slug: setecna
-description: Setecna REG system web integration with zone 19 comfort switch
+description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
 image: "ghcr.io/djalvin79/{arch}-setecna-addon"
 arch:
@@ -18,6 +18,7 @@ options:
   readonly: false
   adv_int: false
   debug_dump: false
+  additional_servers: ""
 schema:
   systemID: "str"
   username: "str"
@@ -29,6 +30,7 @@ schema:
   mqtt_user: "str?"
   mqtt_password: "password?"
   debug_dump: bool
+  additional_servers: "str?"
 services:
   - mqtt:want
 # image: "ghcr.io/ingordigia/{arch}-setecna-addon"

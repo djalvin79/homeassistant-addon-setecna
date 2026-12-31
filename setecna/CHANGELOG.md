@@ -1,3 +1,12 @@
+## 1.4.6
+
+- **Zone 19:** removed the dedicated comfort switch; the existing Calendar 7 forcing selector remains the supported way to force comfort for the pump-only zone.
+- **Calendar names:** calendar entities now resolve their REG free-text descriptors in the same way as zones, circuits and sources; entity IDs and MQTT discovery keys remain unchanged.
+- **Server failover:** try `https://s5a.eu` first, then `https://api.s5a.eu` and user-configured additional servers. After three failed login attempts within two minutes, switch to the next server. When running on a fallback, probe the primary every two minutes and automatically return when login succeeds. Switching server clears the delta timestamp so the next fetch is a full refresh.
+- **Configuration:** add optional `additional_servers` setting (comma-, semicolon-, or newline-separated hostnames/URLs).
+- **Retry cadence:** reduce login retry wait to 10 seconds so the three-failure threshold is reached within the configured two-minute window.
+- **Preserved fork fixes:** signed negative temperature decoding, automatic session relogin with a fresh cookie jar/full refresh, and LAST_UPDATE timestamp publication remain in place.
+
 ## 1.4.5
 
 - **Zone 19 – dedicated comfort-forcing switch:** detect the configured pump-only zone 19 from its descriptor and Z19_FORCING parameter, even though SENSOR_CHN=0. When the add-on is writable, expose a dedicated Home Assistant switch. ON sends Z19_FORCING=3 (forced comfort); OFF sends Z19_FORCING=0 (automatic/calendar control). The switch state is mirrored directly from the raw Z19_FORCING value.

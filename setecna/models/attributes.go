@@ -78,9 +78,6 @@ func (m ParamsMap) AddEnabledParams(from map[string]string, isReadOnly bool) {
 	m.addDigitalInput(from, true, isReadOnly, !isReadOnly)
 	m.addDigitalAlarm(from, true, isReadOnly, !isReadOnly)
 	m.addZones(from, true, isReadOnly, !isReadOnly)
-	if !isReadOnly {
-		m.addZone19ComfortSwitch(from)
-	}
 	m.addCircuits(from, true, isReadOnly, !isReadOnly)
 	m.addSources(from, true, isReadOnly, !isReadOnly)
 	m.addDehumidifier(from, true, isReadOnly, !isReadOnly)
@@ -644,24 +641,6 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 	}
 }
 
-// addZone19ComfortSwitch exposes the pump-only zone 19 independently of
-// SENSOR_CHN. Its controller record has a configured descriptor and a
-// Z19_FORCING parameter, while SENSOR_CHN is 0 because it has no room sensor.
-func (m ParamsMap) addZone19ComfortSwitch(from map[string]string) {
-	if from["Z19_DESCR"] == "" || from["Z19_DESCR"] == "0" {
-		return
-	}
-	if _, ok := from["Z19_FORCING"]; !ok {
-		return
-	}
-	m["Z19_FORCE_COMFORT"] = Attributes{
-		Name:            "Zone 19 comfort forcing",
-		EntityType:      "switch",
-		CommandTemplate: "{% if value == \"ON\" %}3{% else %}0{% endif %}",
-		ValueTemplate:   "{% if value | int == 3 %}ON{% else %}OFF{% endif %}",
-	}
-}
-
 func (m ParamsMap) addCircuits(from map[string]string, static, read, write bool) {
 	for i := 1; i <= 8; i++ {
 		hasTemp := from["C"+fmt.Sprint(i)+"_TEMP"] != "32769"
@@ -960,16 +939,17 @@ func (m ParamsMap) addEnergymeters(from map[string]string, static, read, write b
 
 func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool) {
 	for i := 1; i <= 8; i++ {
+		base := LabelOr(from, "MT"+fmt.Sprint(i)+"_DESCR", "Calendar "+fmt.Sprint(i))
 		if from["MT"+fmt.Sprint(i)+"_XREF"] != "0" {
 			if static {
 				m["MT"+fmt.Sprint(i)+"_MODE"] = Attributes{
-					Name:          "Calendar " + fmt.Sprint(i) + " mode",
+					Name:          base + " mode",
 					EntityType:    "sensor",
 					DeviceClass:   "enum",
 					ValueTemplate: "{% if value == \"1\" %}off{% elif value == \"2\" %}economy{% elif value == \"3\" %}comfort{% else %}{{ value }}{% endif %}",
 				}
 				m["MT"+fmt.Sprint(i)+"_XREF"] = Attributes{
-					Name:           "Calendar " + fmt.Sprint(i) + " reference",
+					Name:           base + " reference",
 					EntityType:     "sensor",
 					EntityCategory: "diagnostic",
 					ValueTemplate:  "{{ value | int }}",
@@ -977,7 +957,7 @@ func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool
 			}
 			if read {
 				m["MT"+fmt.Sprint(i)+"_FORCING"] = Attributes{
-					Name:          "Calendar " + fmt.Sprint(i) + " preset",
+					Name:          base + " preset",
 					EntityType:    "sensor",
 					DeviceClass:   "enum",
 					ValueTemplate: "{% if value == \"0\" %}automatic{% elif value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}{{ value }}{% endif %}",
@@ -985,7 +965,7 @@ func (m ParamsMap) addCalendars(from map[string]string, static, read, write bool
 			}
 			if write {
 				m["MT"+fmt.Sprint(i)+"_FORCING"] = Attributes{
-					Name:            "Calendar " + fmt.Sprint(i) + " preset",
+					Name:            base + " preset",
 					Options:         []string{"automatic", "forced off", "forced economy", "forced comfort"},
 					EntityType:      "select",
 					ValueTemplate:   "{% if value == \"1\" %}forced off{% elif value == \"2\" %}forced economy{% elif value == \"3\" %}forced comfort{% else %}automatic{% endif %}",

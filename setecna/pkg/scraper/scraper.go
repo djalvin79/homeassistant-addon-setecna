@@ -2,6 +2,7 @@ package scraper
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -20,10 +21,15 @@ import (
 	"golang.org/x/net/publicsuffix"
 )
 
-const baseURL = "https://s5a.eu"
-
-// requestTimeout stops the add-on from hanging when the portal does not answer.
-const requestTimeout = 30 * time.Second
+const (
+	primaryBaseURL = "https://s5a.eu"
+	apiBaseURL     = "https://api.s5a.eu"
+	requestTimeout = 30 * time.Second
+	retryInterval  = 10 * time.Second
+	failoverLimit  = 3
+	failoverWindow = 2 * time.Minute
+	primaryProbeInterval = 2 * time.Minute
+)
 
 type htmlMeta struct {
 	CsrfToken string `json:"csrf-token"`
@@ -111,21 +117,6 @@ type Response struct {
 func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (msgs []mqtt.Message) {
 	var message mqtt.Message
 	for _, sensor := range r.Data {
-		// Zone 19 is a pump-only clock zone: it has no sensor channel, so the
-		// normal zone mapper intentionally skips it. Mirror its forcing value
-		// onto the dedicated switch state topic.
-		if sensor.ID == "Z19_FORCING" {
-			if _, ok := params["Z19_FORCE_COMFORT"]; ok {
-				state := "OFF"
-				if string(sensor.V) == "3" {
-					state = "ON"
-				}
-				msgs = append(msgs, mqtt.Message{
-					Topic: "homeassistant/switch/" + systemID + "_Z19_FORCE_COMFORT",
-					Message: state, Qos: 0, Retain: true,
-				})
-			}
-		}
 		if _, ok := params[sensor.ID]; ok {
 			if sensor.ID == "LAST_UPDATE" {
 				if sensor.V != "" {
@@ -169,6 +160,12 @@ type Scraper struct {
 	lastFetch       string
 	debugDump       bool
 	dumped          bool
+	servers         []string
+	systemID        string
+	activeServer    int
+	loginFailures   int
+	firstLoginFailure time.Time
+	lastPrimaryCheck time.Time
 }
 
 func (s *Scraper) push(key string, value string) (err error) {
@@ -190,7 +187,7 @@ func (s *Scraper) push(key string, value string) (err error) {
 	return nil
 }
 
-func (s *Scraper) Init(systemID string, debugDump bool) {
+func (s *Scraper) Init(systemID string, debugDump bool, additionalServers string) {
 	// Create Cookie Jar
 	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
 	if err != nil {
@@ -204,45 +201,122 @@ func (s *Scraper) Init(systemID string, debugDump bool) {
 	}
 	s.client = c
 	s.debugDump = debugDump
-	s.loginURL = baseURL + "/login"
-	s.fetchUpdatesURL = baseURL + "/station/" + systemID + "/getres?timestamp="
-	s.askRefreshURL = baseURL + "/station/" + systemID + "/askrefresh?connrq=1"
-	s.pushUpdatesURL = baseURL + "/station/" + systemID + "/putmprop?statid=" + systemID + "&userid=guest&pcount=1" //&p0=ACS_SET_COMFORT&nb0=400
+	s.systemID = systemID
+	s.servers = []string{primaryBaseURL, apiBaseURL}
+	for _, raw := range strings.FieldsFunc(additionalServers, func(r rune) bool {
+		return r == ',' || r == ';' || r == '\n' || r == '\r'
+	}) {
+		server := normalizeServerURL(raw)
+		if server == "" {
+			log.Printf("[config] ignoring invalid additional Setecna server URL %q", strings.TrimSpace(raw))
+			continue
+		}
+		duplicate := false
+		for _, existing := range s.servers {
+			if existing == server { duplicate = true; break }
+		}
+		if !duplicate { s.servers = append(s.servers, server) }
+	}
+	s.activeServer = 0
+	s.setServerURLs(systemID)
 }
 
-func (s *Scraper) Login(user, password string) error {
-	// Remember the credentials so the session can be renewed when it expires
-	s.user = user
-	s.password = password
-
-	// Parse URL
-	u, err := url.Parse(s.loginURL)
-	if err != nil {
-		return err
+func normalizeServerURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" { return "" }
+	if !strings.Contains(raw, "://") { raw = "https://" + raw }
+	u, err := url.Parse(raw)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
 	}
+	return strings.TrimRight(u.String(), "/")
+}
 
-	// Recover token
-	resp, err := s.client.Get(u.String())
-	if err != nil {
-		return err
-	}
+func (s *Scraper) setServerURLs(systemID string) {
+	base := s.servers[s.activeServer]
+	s.loginURL = base + "/login"
+	s.fetchUpdatesURL = base + "/station/" + systemID + "/getres?timestamp="
+	s.askRefreshURL = base + "/station/" + systemID + "/askrefresh?connrq=1"
+	s.pushUpdatesURL = base + "/station/" + systemID + "/putmprop?statid=" + systemID + "&userid=guest&pcount=1"
+}
 
-	defer resp.Body.Close()
-
+func (s *Scraper) loginAt(base string, client *http.Client, user, password string) error {
+	loginURL := strings.TrimRight(base, "/") + "/login"
+	resp, err := client.Get(loginURL)
+	if err != nil { return err }
 	meta := extract(resp.Body)
-
-	// log.Printf(meta.CsrfToken)
-
+	resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
+		return fmt.Errorf("login page returned HTTP %d", resp.StatusCode)
+	}
+	if meta.CsrfToken == "" {
+		return fmt.Errorf("login page did not contain a CSRF token")
+	}
 	data := url.Values{}
 	data.Set("_token", meta.CsrfToken)
 	data.Set("email", user)
 	data.Set("password", password)
-
-	_, err = s.client.PostForm(u.String(), data)
-	if err != nil {
-		return err
+	postResp, err := client.PostForm(loginURL, data)
+	if err != nil { return err }
+	defer postResp.Body.Close()
+	if postResp.StatusCode < 200 || postResp.StatusCode >= 400 {
+		return fmt.Errorf("login submission returned HTTP %d", postResp.StatusCode)
 	}
 	return nil
+}
+
+func (s *Scraper) Login(user, password string) error {
+	s.user, s.password = user, password
+	base := s.servers[s.activeServer]
+	if err := s.loginAt(base, s.client, user, password); err != nil {
+		now := time.Now()
+		if s.firstLoginFailure.IsZero() || now.Sub(s.firstLoginFailure) > failoverWindow {
+			s.firstLoginFailure = now
+			s.loginFailures = 0
+		}
+		s.loginFailures++
+		if s.loginFailures >= failoverLimit {
+			failedServer := s.servers[s.activeServer]
+			s.activeServer = (s.activeServer + 1) % len(s.servers)
+			s.setServerURLsFromCurrent()
+			s.lastFetch = ""
+			s.loginFailures = 0
+			s.firstLoginFailure = time.Time{}
+			log.Printf("[failover] %d login attempts failed within %s on %s; switching to %s",
+				failoverLimit, failoverWindow, failedServer, s.servers[s.activeServer])
+		}
+		return err
+	}
+	s.loginFailures = 0
+	s.firstLoginFailure = time.Time{}
+	return nil
+}
+
+// setServerURLsFromCurrent preserves the station-specific path components when
+// the active host changes after initialization.
+func (s *Scraper) setServerURLsFromCurrent() {
+	s.setServerURLs(s.systemID)
+}
+
+// MaybeReturnToPrimary periodically tests the primary portal with an isolated
+// cookie jar. A successful login atomically replaces the fallback session.
+func (s *Scraper) MaybeReturnToPrimary() {
+	if s.activeServer == 0 || time.Since(s.lastPrimaryCheck) < primaryProbeInterval { return }
+	s.lastPrimaryCheck = time.Now()
+	jar, err := cookiejar.New(&cookiejar.Options{PublicSuffixList: publicsuffix.List})
+	if err != nil { log.Printf("[failover] cannot create primary probe cookie jar: %v", err); return }
+	probe := &http.Client{Jar: jar, Timeout: requestTimeout}
+	if err := s.loginAt(s.servers[0], probe, s.user, s.password); err != nil {
+		log.Printf("[failover] primary server %s is still unavailable: %v", s.servers[0], err)
+		return
+	}
+	s.client = probe
+	s.activeServer = 0
+	s.setServerURLsFromCurrent()
+	s.lastFetch = ""
+	s.loginFailures = 0
+	s.firstLoginFailure = time.Time{}
+	log.Printf("[failover] primary server %s recovered; switched back", s.servers[0])
 }
 
 // Relogin discards the (expired) session cookies and logs in again with the
