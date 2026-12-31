@@ -502,8 +502,8 @@ func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.Mes
 		if publish != nil {
 			publish(commandStateMessage(systemID, entityType, key, value))
 		}
-		if key == "Z19_FORCING" && publish != nil {
-			publish(forcingStatusMessage(systemID, "Updating..."))
+		if entityType == "select" && publish != nil {
+			publish(commandStatusMessage(systemID, key, "Updating..."))
 		}
 
 		request := commandRequest{key: key, value: value, entityType: entityType, generation: generation, publish: publish}
@@ -515,8 +515,8 @@ func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.Mes
 					if rollback, ok := s.lastKnownStateMessage(key, entityType, systemID); ok {
 						publish(rollback)
 					}
-					if key == "Z19_FORCING" {
-						publish(forcingStatusMessage(systemID, "Command queue full"))
+					if entityType == "select" {
+						publish(commandStatusMessage(systemID, key, "Command failed"))
 					}
 				}
 			}
@@ -536,10 +536,10 @@ func commandStateMessage(systemID, entityType, key, value string) mqtt.Message {
 	}
 }
 
-// forcingStatusMessage publishes progress separately from the four selectable REG presets.
-func forcingStatusMessage(systemID, status string) mqtt.Message {
+// commandStatusMessage publishes progress on the diagnostic sensor paired with a select.
+func commandStatusMessage(systemID, key, status string) mqtt.Message {
 	return mqtt.Message{
-		Topic:   "homeassistant/sensor/" + systemID + "_Z19_FORCING_STATUS",
+		Topic:   "homeassistant/sensor/" + systemID + "_" + key + "_STATUS",
 		Message: status,
 		Qos:     0,
 		Retain:  true,
@@ -558,8 +558,8 @@ func (s *Scraper) runCommandQueue() {
 					if rollback, ok := s.lastKnownStateMessage(request.key, request.entityType, s.systemID); ok {
 						request.publish(rollback)
 					}
-					if request.key == "Z19_FORCING" {
-						request.publish(forcingStatusMessage(s.systemID, "Command failed"))
+					if request.entityType == "select" {
+						request.publish(commandStatusMessage(s.systemID, request.key, "Command failed"))
 					}
 				}
 				log.Printf("[command] %s=%s HTTP request failed: %v", request.key, request.value, err)
@@ -657,7 +657,9 @@ func (s *Scraper) FilterPendingValues(response Response, systemID string, params
 			delete(s.pendingCommands, key)
 			log.Printf("[command] REG confirmed %s=%s", key, actual)
 			if key == "Z19_FORCING" {
-				msgs = append(msgs, forcingStatusMessage(systemID, "Confirmed"))
+				if pending.entityType == "select" {
+					msgs = append(msgs, commandStatusMessage(systemID, key, "Confirmed"))
+				}
 			}
 			continue
 		}
@@ -673,8 +675,8 @@ func (s *Scraper) FilterPendingValues(response Response, systemID string, params
 					msgs = append(msgs, commandStateMessage(systemID, pending.entityType, key, actual))
 				}
 			}
-			if key == "Z19_FORCING" {
-				msgs = append(msgs, forcingStatusMessage(systemID, "Timed out"))
+			if pending.entityType == "select" {
+				msgs = append(msgs, commandStatusMessage(systemID, key, "Timed out"))
 			}
 			continue
 		}
