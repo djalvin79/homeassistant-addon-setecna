@@ -540,6 +540,17 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 				}
 			}
 			if write {
+				// Dedicated Home Assistant switch for zone 19: ON forces comfort (3),
+				// OFF restores automatic scheduling (0). Keep the original select
+				// entity untouched so existing entity IDs and history remain intact.
+				if i == 19 {
+					m["Z19_FORCE_COMFORT"] = Attributes{
+						Name:          base + " comfort forcing",
+						EntityType:    "switch",
+						StateFrom:     "select/Z19_FORCING",
+						ValueTemplate: "{% if value | int == 3 %}ON{% else %}OFF{% endif %}",
+					}
+				}
 				m["Z"+fmt.Sprint(i)+"_FORCING"] = Attributes{
 					Name:            base + " preset",
 					Options:         []string{"automatic", "forced off", "forced economy", "forced comfort"},
