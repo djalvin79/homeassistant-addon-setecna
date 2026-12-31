@@ -111,6 +111,21 @@ type Response struct {
 func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (msgs []mqtt.Message) {
 	var message mqtt.Message
 	for _, sensor := range r.Data {
+		// Zone 19 is a pump-only clock zone: it has no sensor channel, so the
+		// normal zone mapper intentionally skips it. Mirror its forcing value
+		// onto the dedicated switch state topic.
+		if sensor.ID == "Z19_FORCING" {
+			if _, ok := params["Z19_FORCE_COMFORT"]; ok {
+				state := "OFF"
+				if string(sensor.V) == "3" {
+					state = "ON"
+				}
+				msgs = append(msgs, mqtt.Message{
+					Topic: "homeassistant/switch/" + systemID + "_Z19_FORCE_COMFORT",
+					Message: state, Qos: 0, Retain: true,
+				})
+			}
+		}
 		if _, ok := params[sensor.ID]; ok {
 			if sensor.ID == "LAST_UPDATE" {
 				if sensor.V != "" {
