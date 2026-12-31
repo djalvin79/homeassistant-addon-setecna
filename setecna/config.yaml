@@ -4,6 +4,7 @@ version: "1.4.5"
 slug: setecna
 description: Setecna REG system web integration with zone 19 comfort switch
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
+image: "ghcr.io/djalvin79/{arch}-setecna-addon"
 arch:
   - armhf
   - aarch64
