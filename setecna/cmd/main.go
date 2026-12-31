@@ -230,7 +230,7 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper, groups map[string]bool) {
 		if fetchError == nil {
 			// log.Println("------------------")
 			// log.Println(response)
-			messages := response.GetUpdatedValues(systemID, params)
+			messages := s.FilterPendingValues(response, systemID, params)
 			m.BatchPublish(messages, 100)
 		} else {
 			log.Print("Unable to fetch data from Setecna servers: ", fetchError)
