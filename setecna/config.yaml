@@ -2,7 +2,7 @@
 name: Setecna REG system
 version: "1.4.5"
 slug: setecna
-description: Setecna REG system web integration
+description: Setecna REG system web integration (fork with PLUS compatibility and zone 19 comfort switch)
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
 arch:
   - armhf
