@@ -1,9 +1,9 @@
 # https://developers.home-assistant.io/docs/add-ons/configuration#add-on-config
 name: Setecna REG system
-version: "1.4.4"
+version: "1.4.5"
 slug: setecna
 description: Setecna REG system web integration
-url: "https://github.com/Ingordigia/homeassistant-addon-setecna"
+url: "https://github.com/djalvin79/homeassistant-addon-setecna"
 arch:
   - armhf
   - aarch64
