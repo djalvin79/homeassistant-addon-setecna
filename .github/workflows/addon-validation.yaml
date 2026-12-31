@@ -28,5 +28,5 @@ jobs:
             --test \
             --amd64 \
             --target /data/setecna \
-            --image "setecna" \
+            --image "ghcr.io/djalvin79/{arch}-setecna-addon" \
             --addon
