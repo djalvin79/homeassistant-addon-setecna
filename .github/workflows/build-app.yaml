@@ -55,7 +55,9 @@ jobs:
           IMAGE_NAME="${IMAGE##*/}"
           # The add-on config uses Supervisor's {arch} placeholder, while the
           # matrix helper adds the architecture prefix itself.
-          IMAGE_NAME="${IMAGE_NAME#\\{arch\\}-}"
+          if [[ "${IMAGE_NAME}" == "{arch}-"* ]]; then
+            IMAGE_NAME="${IMAGE_NAME:7}"
+          fi
           echo "image_name=${IMAGE_NAME}" >> "$GITHUB_OUTPUT"
           echo "registry_prefix=${IMAGE%/*}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
