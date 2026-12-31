@@ -1,7 +1,10 @@
 package scraper
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 )
 
 func TestNormalizeServerURL(t *testing.T) {
@@ -30,5 +33,30 @@ func TestAdditionalServersAreAppendedAndDeduplicated(t *testing.T) {
 	}
 	if s.servers[2] != "https://extra.example.com" || s.servers[3] != "https://backup.example.com" {
 		t.Fatalf("unexpected additional server order: %#v", s.servers)
+	}
+}
+
+func TestLoginSwitchesServerAfterThreeFailures(t *testing.T) {
+	unavailable := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+	}))
+	defer unavailable.Close()
+
+	s := new(Scraper)
+	s.Init("TEST_SYSTEM", false, "")
+	s.servers = []string{unavailable.URL, "https://api.s5a.eu"}
+	s.client.Timeout = time.Second
+	s.setServerURLs("TEST_SYSTEM")
+
+	for i := 0; i < failoverLimit; i++ {
+		if err := s.Login("user", "password"); err == nil {
+			t.Fatal("expected login failure")
+		}
+	}
+	if s.activeServer != 1 {
+		t.Fatalf("active server = %d, want 1 after %d failures", s.activeServer, failoverLimit)
+	}
+	if s.loginURL != "https://api.s5a.eu/login" {
+		t.Fatalf("login URL = %q, want API fallback", s.loginURL)
 	}
 }

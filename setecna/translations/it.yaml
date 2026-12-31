@@ -26,3 +26,6 @@ configuration:
   mqtt_password:
     name: Password MQTT (manuale)
     description: "Password per il broker MQTT configurato manualmente. Lascia vuota per un broker anonimo."
+  additional_servers:
+    name: Server aggiuntivi
+    description: "Opzionale. Inserisci host o URL separati da virgola, punto e virgola o a capo. Verranno provati dopo i due indirizzi Setecna predefiniti."

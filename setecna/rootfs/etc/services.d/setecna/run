@@ -15,7 +15,7 @@ declare MQTT_PASSWORD
 declare ADV_INT
 declare READONLY
 declare DEBUG_DUMP
- declare SERVER_URLS
+declare SERVER_URLS
 
 ## Get the user config options.
 REG_SYSTEM_ID="$(bashio::config 'systemID')"
