@@ -115,31 +115,111 @@ func TestPrimaryProbeRunsEveryTwoMinutesAndReturnsOnRecovery(t *testing.T) {
 	}
 }
 
-func TestFilterPendingValuesWaitsForREGConfirmation(t *testing.T) {
- s := new(Scraper)
- params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
- s.setPendingCommand("Z19_FORCING", "3")
- var stale Response
- if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &stale); err != nil { t.Fatal(err) }
- if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 { t.Fatalf("stale REG state was published: %#v", got) }
- if _, ok := s.pendingCommands["Z19_FORCING"]; !ok { t.Fatal("pending command was cleared before confirmation") }
- var confirmed Response
- if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"3"}]}`), &confirmed); err != nil { t.Fatal(err) }
- got := s.FilterPendingValues(confirmed, "SYS", params)
- if len(got) != 1 || got[0].Message != "3" { t.Fatalf("confirmed REG state not published: %#v", got) }
- if _, ok := s.pendingCommands["Z19_FORCING"]; ok { t.Fatal("pending command was not cleared after REG confirmation") }
+func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
+
+	comfortGeneration := s.setPendingCommand("Z19_FORCING", "3")
+	if !s.markPendingCommandSent("Z19_FORCING", comfortGeneration) {
+		t.Fatal("comfort command should be marked as sent")
+	}
+
+	// Automatic is selected before the REG confirms Comfort. It must replace
+	// the target, and a late Comfort value must not confirm or overwrite it.
+	autoGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	if autoGeneration == comfortGeneration {
+		t.Fatal("successive commands must have distinct generations")
+	}
+	var lateComfort Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"3"}]}`), &lateComfort); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.FilterPendingValues(lateComfort, "SYS", params); len(got) != 0 {
+		t.Fatalf("late Comfort state was published while Automatic is pending: %#v", got)
+	}
+	if !s.isPendingCommandCurrent("Z19_FORCING", autoGeneration) {
+		t.Fatal("late Comfort state cleared the newer Automatic command")
+	}
+
+	if !s.markPendingCommandSent("Z19_FORCING", autoGeneration) {
+		t.Fatal("Automatic command should be marked as sent")
+	}
+	var confirmedAuto Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &confirmedAuto); err != nil {
+		t.Fatal(err)
+	}
+	confirmedAuto.fetchSequence = 1
+	got := s.FilterPendingValues(confirmedAuto, "SYS", params)
+	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Confirmed" {
+		t.Fatalf("Automatic confirmation/state status not published: %#v", got)
+	}
+	if _, ok := s.pendingCommands["Z19_FORCING"]; ok {
+		t.Fatal("pending Automatic command was not cleared after REG confirmation")
+	}
+}
+
+func TestPendingCommandCannotBeClearedByOlderRequest(t *testing.T) {
+	s := new(Scraper)
+	oldGeneration := s.setPendingCommand("Z19_FORCING", "3")
+	newGeneration := s.setPendingCommand("Z19_FORCING", "0")
+	if s.clearPendingCommand("Z19_FORCING", oldGeneration) {
+		t.Fatal("older request unexpectedly cleared the newer pending command")
+	}
+	if !s.isPendingCommandCurrent("Z19_FORCING", newGeneration) {
+		t.Fatal("newer pending command was lost")
+	}
+}
+
+func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
+	generation := s.setPendingCommand("Z19_FORCING", "0")
+
+	// An existing REG value equal to the requested target is not confirmation
+	// until the corresponding HTTP write has completed.
+	var stale Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &stale); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 {
+		t.Fatalf("pre-request REG value was incorrectly published as confirmation: %#v", got)
+	}
+	if !s.markPendingCommandSent("Z19_FORCING", generation) {
+		t.Fatal("command should be marked as sent")
+	}
+	if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 {
+		t.Fatalf("response started before the command was sent was accepted: %#v", got)
+	}
+	stale.fetchSequence = 1
+	got := s.FilterPendingValues(stale, "SYS", params)
+	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Confirmed" {
+		t.Fatalf("fresh post-request REG confirmation not published: %#v", got)
+	}
 }
 
 func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
- s := new(Scraper)
- params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
- s.setPendingCommand("Z19_FORCING", "3")
- s.pendingMu.Lock()
- p := s.pendingCommands["Z19_FORCING"]; p.issuedAt = time.Now().Add(-3 * time.Minute); s.pendingCommands["Z19_FORCING"] = p
- s.pendingMu.Unlock()
- var actual Response
- if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &actual); err != nil { t.Fatal(err) }
- got := s.FilterPendingValues(actual, "SYS", params)
- if len(got) != 1 || got[0].Message != "0" { t.Fatalf("actual REG state not published after timeout: %#v", got) }
- if _, ok := s.pendingCommands["Z19_FORCING"]; ok { t.Fatal("expired pending command was not cleared") }
+	s := new(Scraper)
+	params := models.ParamsMap{"Z19_FORCING": models.Attributes{EntityType: "select"}}
+	generation := s.setPendingCommand("Z19_FORCING", "3")
+	if !s.markPendingCommandSent("Z19_FORCING", generation) {
+		t.Fatal("command should be marked as sent")
+	}
+	s.pendingMu.Lock()
+	p := s.pendingCommands["Z19_FORCING"]
+	p.issuedAt = time.Now().Add(-3 * time.Minute)
+	s.pendingCommands["Z19_FORCING"] = p
+	s.pendingMu.Unlock()
+
+	var actual Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &actual); err != nil {
+		t.Fatal(err)
+	}
+	actual.fetchSequence = 1
+	got := s.FilterPendingValues(actual, "SYS", params)
+	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Timed out" {
+		t.Fatalf("actual REG state and timeout status not published: %#v", got)
+	}
+	if _, ok := s.pendingCommands["Z19_FORCING"]; ok {
+		t.Fatal("expired pending command was not cleared")
+	}
 }

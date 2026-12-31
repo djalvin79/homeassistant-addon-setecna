@@ -216,7 +216,7 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper, groups map[string]bool) {
 
 	// START LISTENING FOR CHANGE
 	if !isReadonly {
-		go m.ListenForChange("homeassistant/+/+/set", s.Change(systemID))
+		go m.ListenForChange("homeassistant/+/+/set", s.Change(systemID, m.Publish))
 	}
 
 	// WAITING FOR HA TO CREATE ALL ENTITIES
