@@ -30,3 +30,52 @@ configuration:
   additional_servers:
     name: Additional server URLs
     description: "Optional comma-, semicolon-, or newline-separated hostnames or URLs to try after the two built-in Setecna endpoints."
+
+  entities_global:
+    name: General entities
+    description: Create or hide general REG status and configuration entities.
+  entities_dhw:
+    name: DHW entities
+    description: Create or hide domestic hot water entities.
+  entities_analog_inputs:
+    name: Analog inputs
+    description: Create or hide analog input entities.
+  entities_digital_inputs:
+    name: Digital inputs
+    description: Create or hide digital input entities.
+  entities_alarms:
+    name: Alarms
+    description: Create or hide alarm entities and related diagnostic values.
+  entities_zones:
+    name: Zones
+    description: Create or hide REG zone entities.
+  entities_circuits:
+    name: Circuits
+    description: Create or hide circuit and pump entities.
+  entities_sources:
+    name: Sources
+    description: Create or hide source entities.
+  entities_dehumidifier:
+    name: Dehumidifiers and ventilation
+    description: Create or hide fan and airflow entities.
+  entities_energy_meters:
+    name: Energy meters
+    description: Create or hide meter power and energy entities.
+  entities_calendars:
+    name: Calendars
+    description: Create or hide calendar and forcing entities.
+  entities_solar:
+    name: Solar thermal
+    description: Create or hide solar thermal entities.
+  entities_opentherm:
+    name: OpenTherm
+    description: Create or hide OpenTherm generator entities.
+  entities_device:
+    name: Device diagnostics
+    description: Create or hide firmware version and last-update entities.
+  entities_diagnostics:
+    name: Diagnostic sensors
+    description: Create or hide entities marked as diagnostic within each group.
+  entities_climates:
+    name: Climate entities
+    description: Create or hide native Home Assistant Climate entities (requires Advanced integration).
