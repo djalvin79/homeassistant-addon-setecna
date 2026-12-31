@@ -4,7 +4,7 @@ version: "1.4.8"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
-image: "ghcr.io/djalvin79/setecna-addon"
+image: "ghcr.io/djalvin79/{arch}-setecna-addon"
 arch:
   - aarch64
   - amd64
