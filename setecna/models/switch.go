@@ -34,6 +34,9 @@ func (s *Switch) Init(systemID, sensorID string, attributes Attributes) {
 			commandID = id
 		}
 	}
+	if sensorID == "Z19_FORCE_COMFORT" {
+		commandID = "Z19_FORCING"
+	}
 	s.CommandTopic = "homeassistant/select/" + systemID + "_" + commandID + "/set"
 	s.Device.Manufacturer = "Setecna"
 	s.Device.Model = "REG system"
@@ -46,7 +49,7 @@ func (s *Switch) Init(systemID, sensorID string, attributes Attributes) {
 	s.Name = attributes.Name
 	s.PayloadOn = "ON"
 	s.PayloadOff = "OFF"
-	s.StateTopic = StateTopic(systemID, sensorID, attributes)
+	s.StateTopic = "homeassistant/switch/" + systemID + "_" + sensorID
 	s.UniqueID = systemID + "_" + sensorID
 	s.ValueTemplate = attributes.ValueTemplate
 }
