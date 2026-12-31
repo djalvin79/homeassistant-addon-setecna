@@ -51,7 +51,7 @@ func TestTechnicalZoneForcingSelector(t *testing.T) {
 		"Z10_DESCR": "218", "Z10_ZONE_XREF": "0", "Z10_SENSOR_CHN": "0",
 		// Zone 28 has no descriptor or sensor and must remain absent.
 		"Z28_DESCR": "0", "Z28_ZONE_XREF": "1", "Z28_SENSOR_CHN": "0",
-		// Zone 32 has a stale/non-configured sensor channel but no REG descriptor.
+		// Zone 32 has a sensor-channel value but no configured REG descriptor.
 		"Z32_DESCR": "0", "Z32_ZONE_XREF": "1", "Z32_SENSOR_CHN": "2058",
 		// A different sensorless zone with a valid descriptor/reference is generic
 		// and must be exposed; no zone number is hard-coded in production logic.
@@ -88,7 +88,7 @@ func TestTechnicalZoneForcingSelector(t *testing.T) {
 		t.Error("zone without a valid REG descriptor must not be exposed")
 	}
 	if _, ok := params["Z32_FORCING"]; ok {
-		t.Error("zone with a stale sensor channel but no REG descriptor must not be exposed")
+		t.Error("zone without a configured REG descriptor must not be exposed")
 	}
 	if _, ok := params["Z32_TEMP"]; ok {
 		t.Error("zone without a valid REG descriptor must not expose measurements")
