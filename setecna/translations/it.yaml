@@ -29,3 +29,52 @@ configuration:
   additional_servers:
     name: Server aggiuntivi
     description: "Opzionale. Inserisci host o URL separati da virgola, punto e virgola o a capo. Verranno provati dopo i due indirizzi Setecna predefiniti."
+
+  entities_global:
+    name: Entità generali
+    description: Genera o nasconde le entità di stato e configurazione generali del REG.
+  entities_dhw:
+    name: Entità ACS
+    description: Genera o nasconde le entità relative all'acqua calda sanitaria.
+  entities_analog_inputs:
+    name: Ingressi analogici
+    description: Genera o nasconde le entità degli ingressi analogici.
+  entities_digital_inputs:
+    name: Ingressi digitali
+    description: Genera o nasconde le entità degli ingressi digitali.
+  entities_alarms:
+    name: Allarmi
+    description: Genera o nasconde le entità degli allarmi e i relativi valori diagnostici.
+  entities_zones:
+    name: Zone
+    description: Genera o nasconde le entità delle zone REG.
+  entities_circuits:
+    name: Circuiti
+    description: Genera o nasconde le entità dei circuiti e delle pompe.
+  entities_sources:
+    name: Sorgenti
+    description: Genera o nasconde le entità delle sorgenti.
+  entities_dehumidifier:
+    name: Deumidificatori e VMC
+    description: Genera o nasconde le entità dei ventilatori e dei relativi flussi.
+  entities_energy_meters:
+    name: Contatori energetici
+    description: Genera o nasconde le entità di potenza ed energia dei contatori.
+  entities_calendars:
+    name: Calendari
+    description: Genera o nasconde le entità dei calendari e dei relativi forcing.
+  entities_solar:
+    name: Solare termico
+    description: Genera o nasconde le entità del circuito solare termico.
+  entities_opentherm:
+    name: OpenTherm
+    description: Genera o nasconde le entità dei generatori OpenTherm.
+  entities_device:
+    name: Diagnostica dispositivo
+    description: Genera o nasconde le entità di versione firmware e ultimo aggiornamento.
+  entities_diagnostics:
+    name: Sensori diagnostici
+    description: Genera o nasconde le entità marcate come diagnostiche all'interno dei gruppi.
+  entities_climates:
+    name: Entità Climate
+    description: Genera o nasconde le entità Climate native di Home Assistant (richiede Integrazione avanzata).
