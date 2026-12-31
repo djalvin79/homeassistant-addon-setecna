@@ -149,8 +149,17 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 }
 
 type pendingCommand struct {
- value string
- issuedAt time.Time
+	value      string
+	issuedAt   time.Time
+	generation uint64
+	ready      bool
+}
+
+type commandRequest struct {
+	key        string
+	value      string
+	generation uint64
+	publish    func(mqtt.Message)
 }
 
 type Scraper struct {
@@ -168,8 +177,10 @@ type Scraper struct {
 	systemID        string
 	activeServer    int
 	lastPrimaryCheck time.Time
- pendingMu sync.Mutex
- pendingCommands map[string]pendingCommand
+	pendingMu       sync.Mutex
+	pendingCommands map[string]pendingCommand
+	nextGeneration  uint64
+	commandQueue    chan commandRequest
 }
 
 func (s *Scraper) push(key string, value string) (err error) {
@@ -227,6 +238,8 @@ func (s *Scraper) Init(systemID string, debugDump bool, additionalServers string
 	}
 	s.activeServer = 0
 	s.setServerURLs(systemID)
+	s.commandQueue = make(chan commandRequest, 64)
+	go s.runCommandQueue()
 }
 
 func normalizeServerURL(raw string) string {
@@ -450,58 +463,178 @@ func (s *Scraper) Fetch() (Response, error) {
 	return result, nil
 }
 
-func (s *Scraper) Change(systemID string) broker.MessageHandler {
+func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.MessageHandler {
 	return func(client broker.Client, msg broker.Message) {
-		key := strings.Split(msg.Topic(), "/")[2]
-		if strings.HasPrefix(key, systemID) {
-			key = strings.TrimPrefix(key, systemID+"_")
-			value := string(msg.Payload())
-			log.Printf("[command] sending %s=%s", key, value)
-			s.setPendingCommand(key, value)
-			if err := s.push(key, value); err != nil {
-				s.clearPendingCommand(key, value)
-				log.Printf("[command] %s=%s HTTP request failed: %v", key, value, err)
-			} else {
-				log.Printf("[command] %s=%s request sent; awaiting REG confirmation", key, value)
-			}
-		} else {
-			log.Printf("Received a message for another systemID: %s, ignoring\n", systemID)
+		parts := strings.Split(msg.Topic(), "/")
+		if len(parts) < 3 {
+			log.Printf("[command] ignoring malformed MQTT topic %q", msg.Topic())
+			return
+		}
+		keyWithSystem := parts[2]
+		prefix := systemID + "_"
+		if !strings.HasPrefix(keyWithSystem, prefix) {
+			log.Printf("[command] received a message for another system, ignoring topic %q", msg.Topic())
+			return
 		}
 
+		key := strings.TrimPrefix(keyWithSystem, prefix)
+		value := string(msg.Payload())
+		generation := s.setPendingCommand(key, value)
+		log.Printf("[command] queued %s=%s (generation %d)", key, value, generation)
+
+		if key == "Z19_FORCING" && publish != nil {
+			publish(forcingStatusMessage(systemID, "Updating..."))
+		}
+
+		request := commandRequest{key: key, value: value, generation: generation, publish: publish}
+		select {
+		case s.commandQueue <- request:
+		default:
+			if s.clearPendingCommand(key, generation) && key == "Z19_FORCING" && publish != nil {
+				publish(forcingStatusMessage(systemID, "Command queue full"))
+			}
+			log.Printf("[command] queue full; could not enqueue %s=%s", key, value)
+		}
 	}
 }
 
-// setPendingCommand prevents an older REG delta from overwriting a newly issued selector command.
-func (s *Scraper) setPendingCommand(key, value string) {
- s.pendingMu.Lock(); defer s.pendingMu.Unlock()
- if s.pendingCommands == nil { s.pendingCommands = make(map[string]pendingCommand) }
- s.pendingCommands[key] = pendingCommand{value: value, issuedAt: time.Now()}
+// forcingStatusMessage publishes progress separately from the four selectable REG presets.
+func forcingStatusMessage(systemID, status string) mqtt.Message {
+	return mqtt.Message{
+		Topic:   "homeassistant/sensor/" + systemID + "_Z19_FORCING_STATUS",
+		Message: status,
+		Qos:     0,
+		Retain:  true,
+	}
 }
 
-func (s *Scraper) clearPendingCommand(key, value string) {
- s.pendingMu.Lock(); defer s.pendingMu.Unlock()
- if p, ok := s.pendingCommands[key]; ok && p.value == value { delete(s.pendingCommands, key) }
+func (s *Scraper) runCommandQueue() {
+	for request := range s.commandQueue {
+		if !s.isPendingCommandCurrent(request.key, request.generation) {
+			log.Printf("[command] skipping superseded queued command %s=%s", request.key, request.value)
+			continue
+		}
+		if err := s.push(request.key, request.value); err != nil {
+			if s.clearPendingCommand(request.key, request.generation) {
+				if request.key == "Z19_FORCING" && request.publish != nil {
+					request.publish(forcingStatusMessage(s.systemID, "Command failed"))
+				}
+				log.Printf("[command] %s=%s HTTP request failed: %v", request.key, request.value, err)
+			} else {
+				log.Printf("[command] superseded request %s=%s failed after a newer command was queued: %v", request.key, request.value, err)
+			}
+			continue
+		}
+		if s.markPendingCommandSent(request.key, request.generation) {
+			log.Printf("[command] %s=%s request sent; awaiting REG confirmation", request.key, request.value)
+		} else {
+			log.Printf("[command] %s=%s request sent but superseded by a newer command", request.key, request.value)
+		}
+	}
 }
 
-// FilterPendingValues treats only a matching value in a subsequent REG response as confirmation.
-// A missing parameter in a delta keeps the command pending. After two minutes the real REG value is published.
+func (s *Scraper) setPendingCommand(key, value string) uint64 {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	if s.pendingCommands == nil {
+		s.pendingCommands = make(map[string]pendingCommand)
+	}
+	s.nextGeneration++
+	generation := s.nextGeneration
+	s.pendingCommands[key] = pendingCommand{value: value, generation: generation}
+	return generation
+}
+
+func (s *Scraper) isPendingCommandCurrent(key string, generation uint64) bool {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	p, ok := s.pendingCommands[key]
+	return ok && p.generation == generation
+}
+
+func (s *Scraper) markPendingCommandSent(key string, generation uint64) bool {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	p, ok := s.pendingCommands[key]
+	if !ok || p.generation != generation {
+		return false
+	}
+	p.ready = true
+	p.issuedAt = time.Now()
+	s.pendingCommands[key] = p
+	return true
+}
+
+func (s *Scraper) clearPendingCommand(key string, generation uint64) bool {
+	s.pendingMu.Lock()
+	defer s.pendingMu.Unlock()
+	if p, ok := s.pendingCommands[key]; ok && p.generation == generation {
+		delete(s.pendingCommands, key)
+		return true
+	}
+	return false
+}
+
+// FilterPendingValues confirms only against a REG response received after the latest HTTP write completed.
 func (s *Scraper) FilterPendingValues(response Response, systemID string, params models.ParamsMap) []mqtt.Message {
- msgs := response.GetUpdatedValues(systemID, params)
- updated := make(map[string]string, len(response.Data))
- for _, item := range response.Data { updated[item.ID] = string(item.V) }
- s.pendingMu.Lock(); defer s.pendingMu.Unlock()
- blocked := make(map[string]bool)
- for key, p := range s.pendingCommands {
-  actual, present := updated[key]; if !present { continue }
-  if actual == p.value { delete(s.pendingCommands, key); log.Printf("[command] REG confirmed %s=%s", key, actual); continue }
-  if time.Since(p.issuedAt) >= 2*time.Minute { delete(s.pendingCommands, key); log.Printf("[command] confirmation timed out for %s=%s; actual REG value is %s", key, p.value, actual); continue }
-  blocked[key] = true; log.Printf("[command] ignoring stale REG value for %s: got %s, awaiting %s", key, actual, p.value)
- }
- if len(blocked) == 0 { return msgs }
- filtered := msgs[:0]
- for _, msg := range msgs {
-  skip := false; for key := range blocked { if strings.HasSuffix(msg.Topic, "_"+key) { skip = true; break } }
-  if !skip { filtered = append(filtered, msg) }
- }
- return filtered
+	msgs := response.GetUpdatedValues(systemID, params)
+	updated := make(map[string]string, len(response.Data))
+	for _, item := range response.Data {
+		updated[item.ID] = string(item.V)
+	}
+
+	s.pendingMu.Lock()
+	blocked := make(map[string]bool)
+	for key, pending := range s.pendingCommands {
+		actual, present := updated[key]
+		if !pending.ready {
+			if present {
+				blocked[key] = true
+			}
+			continue
+		}
+		if present && actual == pending.value {
+			delete(s.pendingCommands, key)
+			log.Printf("[command] REG confirmed %s=%s", key, actual)
+			if key == "Z19_FORCING" {
+				msgs = append(msgs, forcingStatusMessage(systemID, "Confirmed"))
+			}
+			continue
+		}
+		if time.Since(pending.issuedAt) >= 2*time.Minute {
+			delete(s.pendingCommands, key)
+			if present {
+				log.Printf("[command] confirmation timed out for %s=%s; actual REG value is %s", key, pending.value, actual)
+			} else {
+				log.Printf("[command] confirmation timed out for %s=%s; waiting for the next REG state update", key, pending.value)
+			}
+			if key == "Z19_FORCING" {
+				msgs = append(msgs, forcingStatusMessage(systemID, "Timed out"))
+			}
+			continue
+		}
+		if present {
+			blocked[key] = true
+			log.Printf("[command] ignoring stale REG value for %s: got %s, awaiting %s", key, actual, pending.value)
+		}
+	}
+	s.pendingMu.Unlock()
+
+	if len(blocked) == 0 {
+		return msgs
+	}
+	filtered := msgs[:0]
+	for _, msg := range msgs {
+		skip := false
+		for key := range blocked {
+			if strings.HasSuffix(msg.Topic, "_"+key) {
+				skip = true
+				break
+			}
+		}
+		if !skip {
+			filtered = append(filtered, msg)
+		}
+	}
+	return filtered
 }

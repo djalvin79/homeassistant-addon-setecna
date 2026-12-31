@@ -1,3 +1,9 @@
+## 1.4.12
+
+- **Reliable consecutive forcing commands:** MQTT callbacks now enqueue commands and return immediately; a dedicated worker sends writes sequentially so a second choice (for example Automatic while Comfort is still updating) is not blocked or lost. Superseded queued writes are skipped, and completion/failure of an older request cannot clear a newer target.
+- **Honest Z19 progress indicator:** add the diagnostic sensor *Zona 19 - Ricircolo command status* with `Updating...`, `Confirmed`, `Command failed`, `Command queue full`, and `Timed out` states. The four preset options remain unchanged. A REG value is accepted as confirmation only after the corresponding HTTP write has completed.
+- **Compatibility:** existing Z19 selector entity ID, MQTT command/state topics, REG parameter IDs and Recorder history remain unchanged; only a new diagnostic sensor is added.
+
 ## 1.4.11
 
 - **REG forcing command/state synchronization:** suppress stale REG delta values after a selector command until the REG reports the requested raw value or a two-minute confirmation timeout expires. HTTP request success is logged separately and is not treated as REG confirmation. Consecutive commands replace the pending target for the same parameter. Non-2xx command responses are reported as failures.
