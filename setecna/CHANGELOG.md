@@ -1,7 +1,7 @@
 ## 1.4.8
 
 - **Build system migration:** remove deprecated `build.yaml` and the retired Home Assistant legacy builder action. Builds now use Docker BuildKit and the maintained Home Assistant composite actions.
-- **Multi-architecture image:** publish a single multi-arch image name, `ghcr.io/djalvin79/setecna-addon`, with amd64 and aarch64 manifests.
+- **Multi-architecture images:** retain the existing per-architecture GHCR image paths, `ghcr.io/djalvin79/amd64-setecna-addon` and `ghcr.io/djalvin79/aarch64-setecna-addon`. This avoids requiring a new GHCR package or changing package permissions.
 - **Dockerfile:** consolidate architecture-specific Dockerfiles into one BuildKit-compatible Dockerfile, use the pinned multi-arch Home Assistant base image, and keep the Go build cross-compiled for the target architecture.
 - **CI maintenance:** replace the legacy Docker login/build steps with the maintained BuildKit workflow. The new workflow builds on pull requests and publishes versioned and `latest` tags only from pushes to `main`.
 - **Runtime compatibility:** no Setecna API, MQTT topic, discovery unique ID, entity mapping, configuration option, or REG data processing behavior is intentionally changed. The 1.4.7 executable service-script permission fix is retained.
