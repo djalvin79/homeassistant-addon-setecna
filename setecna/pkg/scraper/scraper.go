@@ -151,6 +151,7 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 
 type pendingCommand struct {
 	value                string
+	entityType           string
 	issuedAt             time.Time
 	generation           uint64
 	minimumFetchSequence uint64
@@ -160,6 +161,7 @@ type pendingCommand struct {
 type commandRequest struct {
 	key        string
 	value      string
+	entityType string
 	generation uint64
 	publish    func(mqtt.Message)
 }
@@ -181,6 +183,7 @@ type Scraper struct {
 	lastPrimaryCheck time.Time
 	pendingMu       sync.Mutex
 	pendingCommands map[string]pendingCommand
+	lastKnownValues map[string]string
 	nextGeneration  uint64
 	fetchSequence   uint64
 	commandQueue    chan commandRequest
@@ -476,10 +479,11 @@ func (s *Scraper) Fetch() (Response, error) {
 func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.MessageHandler {
 	return func(client broker.Client, msg broker.Message) {
 		parts := strings.Split(msg.Topic(), "/")
-		if len(parts) < 3 {
-			log.Printf("[command] ignoring malformed MQTT topic %q", msg.Topic())
+		if len(parts) < 4 || parts[3] != "set" {
+			log.Printf("[command] ignoring malformed MQTT command topic %q", msg.Topic())
 			return
 		}
+		entityType := parts[1]
 		keyWithSystem := parts[2]
 		prefix := systemID + "_"
 		if !strings.HasPrefix(keyWithSystem, prefix) {
@@ -489,14 +493,20 @@ func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.Mes
 
 		key := strings.TrimPrefix(keyWithSystem, prefix)
 		value := string(msg.Payload())
-		generation := s.setPendingCommand(key, value)
+		generation := s.setPendingCommand(key, value, entityType)
 		log.Printf("[command] queued %s=%s (generation %d)", key, value, generation)
 
+		// Optimistically update the entity's state topic so Home Assistant reflects
+		// the user's latest request immediately. FilterPendingValues suppresses
+		// stale REG readbacks until this exact raw value is confirmed.
+		if publish != nil {
+			publish(commandStateMessage(systemID, entityType, key, value))
+		}
 		if key == "Z19_FORCING" && publish != nil {
 			publish(forcingStatusMessage(systemID, "Updating..."))
 		}
 
-		request := commandRequest{key: key, value: value, generation: generation, publish: publish}
+		request := commandRequest{key: key, value: value, entityType: entityType, generation: generation, publish: publish}
 		select {
 		case s.commandQueue <- request:
 		default:
@@ -505,6 +515,17 @@ func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.Mes
 			}
 			log.Printf("[command] queue full; could not enqueue %s=%s", key, value)
 		}
+	}
+}
+
+// commandStateMessage publishes the raw REG value on the entity's existing state topic.
+// The payload is already transformed by Home Assistant's command_template.
+func commandStateMessage(systemID, entityType, key, value string) mqtt.Message {
+	return mqtt.Message{
+		Topic:   "homeassistant/" + entityType + "/" + systemID + "_" + key,
+		Message: value,
+		Qos:     0,
+		Retain:  true,
 	}
 }
 
@@ -526,8 +547,13 @@ func (s *Scraper) runCommandQueue() {
 		}
 		if err := s.push(request.key, request.value); err != nil {
 			if s.clearPendingCommand(request.key, request.generation) {
-				if request.key == "Z19_FORCING" && request.publish != nil {
-					request.publish(forcingStatusMessage(s.systemID, "Command failed"))
+				if request.publish != nil {
+					if rollback, ok := s.lastKnownStateMessage(request.key, request.entityType, s.systemID); ok {
+						request.publish(rollback)
+					}
+					if request.key == "Z19_FORCING" {
+						request.publish(forcingStatusMessage(s.systemID, "Command failed"))
+					}
 				}
 				log.Printf("[command] %s=%s HTTP request failed: %v", request.key, request.value, err)
 			} else {
@@ -543,7 +569,7 @@ func (s *Scraper) runCommandQueue() {
 	}
 }
 
-func (s *Scraper) setPendingCommand(key, value string) uint64 {
+func (s *Scraper) setPendingCommand(key, value, entityType string) uint64 {
 	s.pendingMu.Lock()
 	defer s.pendingMu.Unlock()
 	if s.pendingCommands == nil {
@@ -551,7 +577,7 @@ func (s *Scraper) setPendingCommand(key, value string) uint64 {
 	}
 	s.nextGeneration++
 	generation := s.nextGeneration
-	s.pendingCommands[key] = pendingCommand{value: value, generation: generation}
+	s.pendingCommands[key] = pendingCommand{value: value, entityType: entityType, generation: generation}
 	return generation
 }
 
@@ -576,6 +602,16 @@ func (s *Scraper) markPendingCommandSent(key string, generation uint64) bool {
 	return true
 }
 
+func (s *Scraper) lastKnownStateMessage(key, entityType, systemID string) (mqtt.Message, bool) {
+	s.pendingMu.Lock()
+	value, ok := s.lastKnownValues[key]
+	s.pendingMu.Unlock()
+	if !ok {
+		return mqtt.Message{}, false
+	}
+	return commandStateMessage(systemID, entityType, key, value), true
+}
+
 func (s *Scraper) clearPendingCommand(key string, generation uint64) bool {
 	s.pendingMu.Lock()
 	defer s.pendingMu.Unlock()
@@ -595,6 +631,12 @@ func (s *Scraper) FilterPendingValues(response Response, systemID string, params
 	}
 
 	s.pendingMu.Lock()
+	if s.lastKnownValues == nil {
+		s.lastKnownValues = make(map[string]string)
+	}
+	for key, value := range updated {
+		s.lastKnownValues[key] = value
+	}
 	blocked := make(map[string]bool)
 	for key, pending := range s.pendingCommands {
 		actual, present := updated[key]
@@ -618,6 +660,11 @@ func (s *Scraper) FilterPendingValues(response Response, systemID string, params
 				log.Printf("[command] confirmation timed out for %s=%s; actual REG value is %s", key, pending.value, actual)
 			} else {
 				log.Printf("[command] confirmation timed out for %s=%s; waiting for the next REG state update", key, pending.value)
+			}
+			if !present {
+				if actual, ok := s.lastKnownValues[key]; ok {
+					msgs = append(msgs, commandStateMessage(systemID, pending.entityType, key, actual))
+				}
 			}
 			if key == "Z19_FORCING" {
 				msgs = append(msgs, forcingStatusMessage(systemID, "Timed out"))
