@@ -1,6 +1,6 @@
 ## 1.4.10
 
-- **Sensorless technical-zone control:** expose the existing REG `Zx_FORCING` parameter as the same four-option Home Assistant selector for configured zones without an ambient sensor (including **Zona 19 - Ricircolo**). The selector reads and writes the native REG parameter values (0 automatic, 1 forced off, 2 forced economy, 3 forced comfort). No fake temperature entities or Climate entity are created; existing zone identifiers and MQTT parameter topics remain unchanged.
+- **Zone discovery and sensorless technical-zone control:** expose zones only when the REG supplies a valid zone descriptor, preventing inactive/reserved slots with stale sensor-channel values from appearing. For configured zones without an ambient sensor, expose only the existing `Zx_FORCING` parameter as the standard four-option Home Assistant selector (including **Zona 19 - Ricircolo**). The selector uses the same native REG mapping as sensor-equipped zones (0 automatic, 1 forced off, 2 forced economy, 3 forced comfort). No fake temperature entities or Climate entity are created for sensorless zones; existing zone identifiers and MQTT parameter topics remain unchanged.
 
 ## 1.4.9
 
