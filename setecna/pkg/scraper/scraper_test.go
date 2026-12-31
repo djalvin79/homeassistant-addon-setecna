@@ -295,3 +295,29 @@ func TestPendingTimeoutRestoresLastKnownValueWhenREGDeltaOmitsParameter(t *testi
 		t.Fatalf("last REG-confirmed calendar value was not restored: %#v", got)
 	}
 }
+
+
+func TestCommandStatusMessageUsesPerSelectDiagnosticTopic(t *testing.T) {
+	got := commandStatusMessage("SYS", "MT7_FORCING", "Updating...")
+	if got.Topic != "homeassistant/sensor/SYS_MT7_FORCING_STATUS" || got.Message != "Updating..." || !got.Retain {
+		t.Fatalf("unexpected select status message: %#v", got)
+	}
+}
+
+func TestWritableSelectGetsDedicatedDiagnosticStatusEntity(t *testing.T) {
+	from := map[string]string{
+		"Z19_DESCR": "218", "_XFREEDESC27": "Ricircolo",
+		"Z19_ZONE_XREF": "1", "Z19_SENSOR_CHN": "0", "Z19_FORCING": "0",
+		"MT7_DESCR": "218", "MT7_FORCING": "0",
+	}
+	params := ParamsMap{}
+	params.AddEnabledParams(from, false)
+	for _, id := range []string{"Z19_FORCING", "MT7_FORCING"} {
+		if attr, ok := params[id]; !ok || attr.EntityType != "select" {
+			t.Fatalf("%s not exposed as select", id)
+		}
+		if attr, ok := params[id+"_STATUS"]; !ok || attr.EntityType != "sensor" || attr.EntityCategory != "diagnostic" {
+			t.Fatalf("%s status diagnostic sensor missing or invalid: %#v", id, attr)
+		}
+	}
+}
