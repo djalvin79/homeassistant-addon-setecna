@@ -49,6 +49,13 @@ func TestTechnicalZoneForcingSelector(t *testing.T) {
 		"Z19_FORCING": "0",
 		// A custom label alone must not make an unconfigured zone active.
 		"Z10_DESCR": "218", "Z10_ZONE_XREF": "0", "Z10_SENSOR_CHN": "0",
+		// Zone 28 has no descriptor or sensor and must remain absent.
+		"Z28_DESCR": "0", "Z28_ZONE_XREF": "1", "Z28_SENSOR_CHN": "0",
+		// Zone 32 has a stale/non-configured sensor channel but no REG descriptor.
+		"Z32_DESCR": "0", "Z32_ZONE_XREF": "1", "Z32_SENSOR_CHN": "2058",
+		// A different sensorless zone with a valid descriptor/reference is generic
+		// and must be exposed; no zone number is hard-coded in production logic.
+		"Z30_DESCR": "218", "Z30_ZONE_XREF": "1", "Z30_SENSOR_CHN": "0",
 	}
 	params := ParamsMap{}
 	params.AddEnabledParams(from, false)
@@ -76,6 +83,18 @@ func TestTechnicalZoneForcingSelector(t *testing.T) {
 	}
 	if _, ok := params["Z10_FORCING"]; ok {
 		t.Error("zone without ZONE_XREF must not be exposed as a technical zone")
+	}
+	if _, ok := params["Z28_FORCING"]; ok {
+		t.Error("zone without a valid REG descriptor must not be exposed")
+	}
+	if _, ok := params["Z32_FORCING"]; ok {
+		t.Error("zone with a stale sensor channel but no REG descriptor must not be exposed")
+	}
+	if _, ok := params["Z32_TEMP"]; ok {
+		t.Error("zone without a valid REG descriptor must not expose measurements")
+	}
+	if got, ok := params["Z30_FORCING"]; !ok || got.EntityType != "select" {
+		t.Error("configured sensorless zone 30 should expose the generic forcing selector")
 	}
 
 	readOnly := ParamsMap{}
