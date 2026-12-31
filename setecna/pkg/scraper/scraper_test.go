@@ -148,6 +148,7 @@ func TestFilterPendingValuesLatestCommandWins(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &confirmedAuto); err != nil {
 		t.Fatal(err)
 	}
+	confirmedAuto.fetchSequence = 1
 	got := s.FilterPendingValues(confirmedAuto, "SYS", params)
 	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Confirmed" {
 		t.Fatalf("Automatic confirmation/state status not published: %#v", got)
@@ -186,9 +187,13 @@ func TestFilterPendingValuesWaitsUntilHTTPRequestIsSent(t *testing.T) {
 	if !s.markPendingCommandSent("Z19_FORCING", generation) {
 		t.Fatal("command should be marked as sent")
 	}
+	if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 {
+		t.Fatalf("response started before the command was sent was accepted: %#v", got)
+	}
+	stale.fetchSequence = 1
 	got := s.FilterPendingValues(stale, "SYS", params)
 	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Confirmed" {
-		t.Fatalf("post-request REG confirmation not published: %#v", got)
+		t.Fatalf("fresh post-request REG confirmation not published: %#v", got)
 	}
 }
 
@@ -209,6 +214,7 @@ func TestFilterPendingValuesExpiresAfterTimeout(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z19_FORCING","V":"0"}]}`), &actual); err != nil {
 		t.Fatal(err)
 	}
+	actual.fetchSequence = 1
 	got := s.FilterPendingValues(actual, "SYS", params)
 	if len(got) != 2 || got[0].Message != "0" || got[1].Message != "Timed out" {
 		t.Fatalf("actual REG state and timeout status not published: %#v", got)

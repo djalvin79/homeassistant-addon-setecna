@@ -103,11 +103,12 @@ func (fi *FlexString) UnmarshalJSON(b []byte) error {
 }
 
 type Response struct {
-	Status    string `json:"Status"`
-	Timestamp string `json:"Timestamp"`
-	Latest    string `json:"Latest"`
-	Rows      int    `json:"Rows"`
-	Data      []struct {
+	Status        string `json:"Status"`
+	Timestamp     string `json:"Timestamp"`
+	Latest        string `json:"Latest"`
+	Rows          int    `json:"Rows"`
+	fetchSequence uint64
+	Data          []struct {
 		ID string     `json:"Id"`
 		V  FlexString `json:"V"`
 	} `json:"Data"`
@@ -149,10 +150,11 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 }
 
 type pendingCommand struct {
-	value      string
-	issuedAt   time.Time
-	generation uint64
-	ready      bool
+	value                string
+	issuedAt             time.Time
+	generation           uint64
+	minimumFetchSequence uint64
+	ready                bool
 }
 
 type commandRequest struct {
@@ -180,6 +182,7 @@ type Scraper struct {
 	pendingMu       sync.Mutex
 	pendingCommands map[string]pendingCommand
 	nextGeneration  uint64
+	fetchSequence   uint64
 	commandQueue    chan commandRequest
 }
 
@@ -400,6 +403,12 @@ func (s *Scraper) AskRefresh() error {
 // }
 
 func (s *Scraper) Fetch() (Response, error) {
+	// Mark the request's start, not its completion: a response already in flight
+	// when a command is sent must never count as confirmation for that command.
+	s.pendingMu.Lock()
+	s.fetchSequence++
+	fetchSequence := s.fetchSequence
+	s.pendingMu.Unlock()
 
 	var requestURL string
 
@@ -451,6 +460,7 @@ func (s *Scraper) Fetch() (Response, error) {
 	}
 
 	s.lastFetch = result.Timestamp
+	result.fetchSequence = fetchSequence
 
 	result.Data = append(result.Data, struct {
 		ID string     "json:\"Id\""
@@ -561,6 +571,7 @@ func (s *Scraper) markPendingCommandSent(key string, generation uint64) bool {
 	}
 	p.ready = true
 	p.issuedAt = time.Now()
+	p.minimumFetchSequence = s.fetchSequence + 1
 	s.pendingCommands[key] = p
 	return true
 }
@@ -587,7 +598,7 @@ func (s *Scraper) FilterPendingValues(response Response, systemID string, params
 	blocked := make(map[string]bool)
 	for key, pending := range s.pendingCommands {
 		actual, present := updated[key]
-		if !pending.ready {
+		if !pending.ready || response.fetchSequence < pending.minimumFetchSequence {
 			if present {
 				blocked[key] = true
 			}
