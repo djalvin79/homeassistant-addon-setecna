@@ -1,3 +1,9 @@
+## 1.4.13
+
+- **Immediate Home Assistant feedback for all writable parameters:** when a command arrives on MQTT, publish its already-transformed raw REG value immediately on the same entity state topic. This applies to selectors, calendar forcing, numeric setpoints (temperature/humidity) and other writable entities without adding per-entity Updating sensors.
+- **REG remains the source of truth:** keep the pending target for each parameter and suppress older REG readbacks until a post-write read confirms the exact requested value. A newer command supersedes the older target; older queued commands are skipped and older results cannot clear the latest target.
+- **Failure recovery:** if the HTTP write fails or confirmation times out, restore the last value actually read from the REG on the existing state topic; Z19 retains its dedicated diagnostic progress sensor. Existing MQTT topics, unique IDs and Recorder history are preserved.
+
 ## 1.4.12
 
 - **Reliable consecutive forcing commands:** MQTT callbacks now enqueue commands and return immediately; a dedicated worker sends writes sequentially so a second choice (for example Automatic while Comfort is still updating) is not blocked or lost. Superseded queued writes are skipped, and completion/failure of an older request cannot clear a newer target.
