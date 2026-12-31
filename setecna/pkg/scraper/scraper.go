@@ -510,8 +510,15 @@ func (s *Scraper) Change(systemID string, publish func(mqtt.Message)) broker.Mes
 		select {
 		case s.commandQueue <- request:
 		default:
-			if s.clearPendingCommand(key, generation) && key == "Z19_FORCING" && publish != nil {
-				publish(forcingStatusMessage(systemID, "Command queue full"))
+			if s.clearPendingCommand(key, generation) {
+				if publish != nil {
+					if rollback, ok := s.lastKnownStateMessage(key, entityType, systemID); ok {
+						publish(rollback)
+					}
+					if key == "Z19_FORCING" {
+						publish(forcingStatusMessage(systemID, "Command queue full"))
+					}
+				}
 			}
 			log.Printf("[command] queue full; could not enqueue %s=%s", key, value)
 		}
