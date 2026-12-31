@@ -106,6 +106,9 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	m.addSolar(from, false, !isReadOnly, isReadOnly)
 	m.addOpenTherm(from, false, !isReadOnly, isReadOnly)
 	m.addDevice(from, false, !isReadOnly, isReadOnly)
+	// Clear the retained MQTT discovery config for the legacy Zone 19 switch
+	// created by v1.4.5. This is a cleanup tombstone, not an exposed entity.
+	m["Z19_FORCE_COMFORT"] = Attributes{EntityType: "switch"}
 	m.markDiagnostics()
 }
 
