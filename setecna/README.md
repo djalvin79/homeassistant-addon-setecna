@@ -1,13 +1,8 @@
 # Home Assistant Add-on: Setecna REG system
 
-_Setecna add-on used to import Setecna REG system entities in HomeAssistant through MQTT_
+Import Setecna REG system entities into Home Assistant through MQTT.
 
-![Supports aarch64 Architecture][aarch64-shield]
-![Supports amd64 Architecture][amd64-shield]
-![Supports armhf Architecture][armhf-shield]
-![Supports i386 Architecture][i386-shield]
+![Supports aarch64](https://img.shields.io/badge/aarch64-supported-green.svg)
+![Supports amd64](https://img.shields.io/badge/amd64-supported-green.svg)
 
-[aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
-[amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
-[armhf-shield]: https://img.shields.io/badge/armhf-yes-green.svg
-[i386-shield]: https://img.shields.io/badge/i386-yes-green.svg
+Supported architectures: **aarch64** and **amd64**.
