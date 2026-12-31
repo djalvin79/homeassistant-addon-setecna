@@ -1,5 +1,6 @@
 ## 1.4.13
 
+- **Select-only Updating diagnostics:** every writable MQTT select receives its own diagnostic status sensor. It reports Updating immediately, then Confirmed only after a fresh REG readback; failures/timeouts are reported separately. Select option lists remain unchanged, and non-select entities do not receive Updating sensors.
 - **Immediate Home Assistant feedback for all writable parameters:** when a command arrives on MQTT, publish its already-transformed raw REG value immediately on the same entity state topic. This applies to selectors, calendar forcing, numeric setpoints (temperature/humidity) and other writable entities without adding per-entity Updating sensors.
 - **REG remains the source of truth:** keep the pending target for each parameter and suppress older REG readbacks until a post-write read confirms the exact requested value. A newer command supersedes the older target; older queued commands are skipped and older results cannot clear the latest target.
 - **Failure recovery:** if the HTTP write fails or confirmation times out, restore the last value actually read from the REG on the existing state topic; Z19 retains its dedicated diagnostic progress sensor. Existing MQTT topics, unique IDs and Recorder history are preserved.
