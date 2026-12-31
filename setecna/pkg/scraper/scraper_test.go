@@ -234,3 +234,64 @@ func TestCommandStateMessagePublishesRequestedRawValueToExistingEntityTopic(t *t
 		t.Fatalf("optimistic state payload/retain = %#v", got)
 	}
 }
+
+
+func TestFilterPendingValuesConfirmsGenericNumericSetpoint(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"Z7_SET_RH": models.Attributes{EntityType: "number"}}
+	var initial Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"500"}]}`), &initial); err != nil {
+		t.Fatal(err)
+	}
+	s.FilterPendingValues(initial, "SYS", params) // cache last REG-confirmed value
+
+	generation := s.setPendingCommand("Z7_SET_RH", "625", "number")
+	if !s.markPendingCommandSent("Z7_SET_RH", generation) {
+		t.Fatal("setpoint command should be marked as sent")
+	}
+
+	var stale Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"500"}]}`), &stale); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.FilterPendingValues(stale, "SYS", params); len(got) != 0 {
+		t.Fatalf("stale setpoint readback was published: %#v", got)
+	}
+
+	var confirmed Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"Z7_SET_RH","V":"625"}]}`), &confirmed); err != nil {
+		t.Fatal(err)
+	}
+	confirmed.fetchSequence = 1
+	got := s.FilterPendingValues(confirmed, "SYS", params)
+	if len(got) != 1 || got[0].Topic != "homeassistant/number/SYS_Z7_SET_RH" || got[0].Message != "625" {
+		t.Fatalf("confirmed numeric setpoint was not published: %#v", got)
+	}
+}
+
+func TestPendingTimeoutRestoresLastKnownValueWhenREGDeltaOmitsParameter(t *testing.T) {
+	s := new(Scraper)
+	params := models.ParamsMap{"MT7_FORCING": models.Attributes{EntityType: "select"}}
+	var initial Response
+	if err := json.Unmarshal([]byte(`{"Data":[{"Id":"MT7_FORCING","V":"0"}]}`), &initial); err != nil {
+		t.Fatal(err)
+	}
+	s.FilterPendingValues(initial, "SYS", params)
+
+	generation := s.setPendingCommand("MT7_FORCING", "3", "select")
+	if !s.markPendingCommandSent("MT7_FORCING", generation) {
+		t.Fatal("calendar command should be marked as sent")
+	}
+	s.pendingMu.Lock()
+	pending := s.pendingCommands["MT7_FORCING"]
+	pending.issuedAt = time.Now().Add(-3 * time.Minute)
+	s.pendingCommands["MT7_FORCING"] = pending
+	s.pendingMu.Unlock()
+
+	var emptyDelta Response
+	emptyDelta.fetchSequence = 1
+	got := s.FilterPendingValues(emptyDelta, "SYS", params)
+	if len(got) != 1 || got[0].Topic != "homeassistant/select/SYS_MT7_FORCING" || got[0].Message != "0" {
+		t.Fatalf("last REG-confirmed calendar value was not restored: %#v", got)
+	}
+}
