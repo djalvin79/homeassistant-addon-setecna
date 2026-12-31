@@ -1,4 +1,4 @@
 # https://developers.home-assistant.io/docs/add-ons/repository#repository-configuration
 name: Setecna REG system (fileman fork)
-url: 'https://github.com/fileman/homeassistant-addon-setecna'
-maintainer: fileman
+url: 'https://github.com/djalvin79/homeassistant-addon-setecna'
+maintainer: djalvin79
