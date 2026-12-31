@@ -1,3 +1,7 @@
+## 1.4.10
+
+- **Sensorless technical-zone control:** expose the existing REG `Zx_FORCING` parameter as the same four-option Home Assistant selector for configured zones without an ambient sensor (including **Zona 19 - Ricircolo**). The selector reads and writes the native REG parameter values (0 automatic, 1 forced off, 2 forced economy, 3 forced comfort). No fake temperature entities or Climate entity are created; existing zone identifiers and MQTT parameter topics remain unchanged.
+
 ## 1.4.9
 
 - **REG label decoding:** correctly resolve the extended free-text descriptor range (including references 192–239). Zone 19 now resolves descriptor 218 to the REG label **Ricircolo**.
