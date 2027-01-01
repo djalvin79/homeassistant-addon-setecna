@@ -263,6 +263,7 @@ func loadEntityGroups() map[string]bool {
 		"zone_technical", "pdc_priority", "pdc_acs_priority", "group_modes",
 		"dot_release", "energy_high_words", "calendar_reference",
 		"fan_1", "fan_2", "fan_3", "fan_4", "fan_5", "fan_6", "fan_7", "fan_8",
+		"alarm_bitmask_a", "alarm_bitmask_b", "alarm_bitmask_c",
 	}
 	groups := make(map[string]bool, len(names))
 	for _, name := range names {
@@ -288,6 +289,12 @@ func entityGroupFor(id string) string {
 		return "analog_inputs"
 	case strings.HasPrefix(id, "FDIN"):
 		return "digital_inputs"
+	case id == "ALARM_A":
+		return "alarm_bitmask_a"
+	case id == "ALARM_B":
+		return "alarm_bitmask_b"
+	case id == "ALARM_C":
+		return "alarm_bitmask_c"
 	case strings.HasPrefix(id, "FALDIN"), strings.HasPrefix(id, "ALARM_"), id == "ANY_ALARM":
 		return "alarms"
 	case strings.HasPrefix(id, "Z") && (strings.HasSuffix(id, "_LINKED") || strings.HasSuffix(id, "_SENSOR_CHN") || strings.HasSuffix(id, "_TEMP_OFFSET")):
@@ -337,6 +344,11 @@ func entityGroupFor(id string) string {
 
 func entityGroupEnabled(id string, attr models.Attributes, groups map[string]bool) bool {
 	if attr.EntityCategory == "diagnostic" && !groups["diagnostics"] {
+		return false
+	}
+	// Alarm bitmasks have individual switches and also respect the existing
+	// alarms master switch (which continues to control the summary alarm).
+	if strings.HasPrefix(id, "ALARM_") && !groups["alarms"] {
 		return false
 	}
 	// The existing dehumidifier switch remains the master VMC-family control;
