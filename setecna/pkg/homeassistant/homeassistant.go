@@ -2,7 +2,6 @@ package homeassistant
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"strconv"
 
