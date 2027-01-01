@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration#app-configuration
 name: Setecna REG system
-version: "1.4.13"
+version: "1.4.14"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
@@ -35,6 +35,21 @@ options:
   entities_device: true
   entities_diagnostics: true
   entities_climates: true
+  entities_zone_technical: true
+  entities_pdc_priority: true
+  entities_pdc_acs_priority: true
+  entities_group_modes: true
+  entities_dot_release: true
+  entities_energy_high_words: true
+  entities_calendar_reference: true
+  entities_fan_1: true
+  entities_fan_2: true
+  entities_fan_3: true
+  entities_fan_4: true
+  entities_fan_5: true
+  entities_fan_6: true
+  entities_fan_7: true
+  entities_fan_8: true
 schema:
   systemID: "str"
   username: "str"
@@ -63,5 +78,20 @@ schema:
   entities_device: bool
   entities_diagnostics: bool
   entities_climates: bool
+  entities_zone_technical: bool
+  entities_pdc_priority: bool
+  entities_pdc_acs_priority: bool
+  entities_group_modes: bool
+  entities_dot_release: bool
+  entities_energy_high_words: bool
+  entities_calendar_reference: bool
+  entities_fan_1: bool
+  entities_fan_2: bool
+  entities_fan_3: bool
+  entities_fan_4: bool
+  entities_fan_5: bool
+  entities_fan_6: bool
+  entities_fan_7: bool
+  entities_fan_8: bool
 services:
   - mqtt:want
