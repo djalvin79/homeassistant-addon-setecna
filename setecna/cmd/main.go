@@ -296,7 +296,7 @@ func entityGroupFor(id string) string {
 		return "zones"
 	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8':
 		return "fan_" + string(id[1])
-	case strings.HasPrefix(id, "GRP_") && strings.HasSuffix(id, "_MODE"):
+	case strings.Contains(id, "GRP") && strings.HasSuffix(id, "_MODE"):
 		return "group_modes"
 	case strings.Contains(id, "PDC") && strings.Contains(id, "ACS") && strings.Contains(id, "PRIORITY"):
 		return "pdc_acs_priority"
@@ -308,6 +308,10 @@ func entityGroupFor(id string) string {
 		return "calendar_reference"
 	case id == "DOT_RELEASE":
 		return "dot_release"
+	case strings.Contains(id, "PRIORITY") && strings.Contains(id, "ACS"):
+		return "pdc_acs_priority"
+	case strings.Contains(id, "PRIORITY"):
+		return "pdc_priority"
 	case strings.HasPrefix(id, "C"):
 		return "circuits"
 	case strings.HasPrefix(id, "S") && len(id) > 1 && id[1] >= '1' && id[1] <= '3':
@@ -324,7 +328,7 @@ func entityGroupFor(id string) string {
 		return "dhw"
 	case strings.HasPrefix(id, "GLOBAL_"):
 		return "global"
-	case id == "FIRMWARE_RELEASE", id == "DOT_RELEASE", id == "LAST_UPDATE":
+	case id == "FIRMWARE_RELEASE", id == "LAST_UPDATE":
 		return "device"
 	default:
 		return ""
