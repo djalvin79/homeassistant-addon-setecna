@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration#app-configuration
 name: Setecna REG system
-version: "1.4.14"
+version: "1.4.15"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
@@ -50,6 +50,9 @@ options:
   entities_fan_6: true
   entities_fan_7: true
   entities_fan_8: true
+  entities_alarm_bitmask_a: true
+  entities_alarm_bitmask_b: true
+  entities_alarm_bitmask_c: true
 schema:
   systemID: "str"
   username: "str"
@@ -93,5 +96,8 @@ schema:
   entities_fan_6: bool
   entities_fan_7: bool
   entities_fan_8: bool
+  entities_alarm_bitmask_a: bool
+  entities_alarm_bitmask_b: bool
+  entities_alarm_bitmask_c: bool
 services:
   - mqtt:want

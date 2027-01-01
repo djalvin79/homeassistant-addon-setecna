@@ -1,3 +1,8 @@
+## 1.4.15
+
+- **Independent alarm bitmask filters:** add separate enable/disable options for raw alarm bitmasks A, B and C. They remain subordinate to the existing alarms master switch; the *Alarm active* summary can stay enabled while individual raw bitmasks are hidden.
+- **Compatibility:** all three options default to enabled, preserving the existing entity set on upgrade. Existing alarm entity IDs, MQTT topics and unique IDs are unchanged.
+
 ## 1.4.14
 
 - **Configurable entity visibility:** extend the existing family switches with independent controls for technical zone parameters, PDC and PDC ACS priority parameters, group modes, DOT release sensor, energy-meter high words, and calendar renewal references. All new switches default to enabled to preserve the existing entity set after upgrade.
