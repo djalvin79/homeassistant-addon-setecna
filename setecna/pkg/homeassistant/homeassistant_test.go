@@ -7,19 +7,6 @@ import (
 	"testing"
 )
 
-func climateMessagesByZone(t *testing.T, messages interface{}) map[int]string {
-	t.Helper()
-	// Keep assertions on the public MQTT message shape without depending on
-	// implementation details of the message-building loop.
-	type mqttMessage struct {
-		Topic   string
-		Message string
-	}
-	var out map[int]string
-	_ = out
-	return nil
-}
-
 func TestCreateClimatesRequiresVisibleZoneAndConnectedSensor(t *testing.T) {
 	from := map[string]string{
 		"GLOBAL_SEASON": "0",
