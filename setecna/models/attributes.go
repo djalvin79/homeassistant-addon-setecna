@@ -637,7 +637,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					CommandTemplate:   "{{ (value * 10) | int }}",
 				}
 			}
-			if from["Z"+fmt.Sprint(i)+"_RH"] != "32769" {
+			if from["Z"+fmt.Sprint(i)+"_RH"] != "" && from["Z"+fmt.Sprint(i)+"_RH"] != "32769" {
 				if static {
 					m["Z"+fmt.Sprint(i)+"_RH"] = Attributes{
 						Name:              base + " humidity",
@@ -707,6 +707,23 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 		}
 	}
 
+	// Do not expose zone setpoints when the zone has no ambient temperature
+	// (T) or temperature/humidity (TH) sensor. This is data-driven and applies
+	// to every zone number; forcing controls remain available for sensorless zones.
+	for i := 1; i <= 32; i++ {
+		n := fmt.Sprint(i)
+		hasTemp := from["Z"+n+"_TEMP"] != "" && from["Z"+n+"_TEMP"] != "32769"
+		hasRH := from["Z"+n+"_RH"] != "" && from["Z"+n+"_RH"] != "32769"
+		if !hasTemp && !hasRH {
+			for _, suffix := range []string{"_ZONE_SET", "_SET_CW", "_SET_EW", "_SET_CS", "_SET_ES", "_SET_RH"} {
+				delete(m, "Z"+n+suffix)
+			}
+		}
+		// Dehumidify demand is meaningful only when the matching RH probe exists.
+		if !hasRH {
+			delete(m, "Z"+n+"_DEUM")
+		}
+	}
 }
 
 func (m ParamsMap) addCircuits(from map[string]string, static, read, write bool) {

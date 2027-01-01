@@ -1,4 +1,12 @@
-## 1.4.13
+## 1.4.14
+
+- **Configurable entity visibility:** extend the existing family switches with independent controls for technical zone parameters, PDC and PDC ACS priority parameters, group modes, DOT release sensor, energy-meter high words, and calendar renewal references. All new switches default to enabled to preserve the existing entity set after upgrade.
+- **Per-fan controls:** add independent Fan 1–8 switches. Each switch controls all entities for that fan (flow-rate sensors/numbers and renew/dehumidify states), while the existing VMC/dehumidifier master switch remains available.
+- **Sensor-aware zone setpoints:** hide zone setpoint entities when neither an ambient temperature (T) nor humidity (TH) sensor is available. Forcing controls remain available for configured sensorless zones.
+- **Humidity demand correction:** expose a zone's dehumidify-demand entity only when its matching RH sensor is available. Missing or unavailable RH values no longer create phantom demand entities.
+- **Compatibility and history:** all existing REG parameter IDs, MQTT state topics, discovery topics, unique IDs and entity naming inputs remain unchanged for retained entities. New filters default to enabled, and excluded entities are removed through retained MQTT discovery tombstones so they can be restored by re-enabling the option.
+- **Tests:** add regression coverage for sensorless zones, temperature-only zones and humidity-equipped zones.
+
 
 - **Select-only Updating diagnostics:** every writable MQTT select receives its own diagnostic status sensor. It reports Updating immediately, then Confirmed only after a fresh REG readback; failures/timeouts are reported separately. Select option lists remain unchanged, and non-select entities do not receive Updating sensors.
 - **Immediate Home Assistant feedback for all writable parameters:** when a command arrives on MQTT, publish its already-transformed raw REG value immediately on the same entity state topic. This applies to selectors, calendar forcing, numeric setpoints (temperature/humidity) and other writable entities without adding per-entity Updating sensors.

@@ -260,6 +260,9 @@ func loadEntityGroups() map[string]bool {
 		"global", "dhw", "analog_inputs", "digital_inputs", "alarms",
 		"zones", "circuits", "sources", "dehumidifier", "energy_meters",
 		"calendars", "solar", "opentherm", "device", "diagnostics", "climates",
+		"zone_technical", "pdc_priority", "pdc_acs_priority", "group_modes",
+		"dot_release", "energy_high_words", "calendar_reference",
+		"fan_1", "fan_2", "fan_3", "fan_4", "fan_5", "fan_6", "fan_7", "fan_8",
 	}
 	groups := make(map[string]bool, len(names))
 	for _, name := range names {
@@ -287,15 +290,33 @@ func entityGroupFor(id string) string {
 		return "digital_inputs"
 	case strings.HasPrefix(id, "FALDIN"), strings.HasPrefix(id, "ALARM_"), id == "ANY_ALARM":
 		return "alarms"
+	case strings.HasPrefix(id, "Z") && (strings.HasSuffix(id, "_LINKED") || strings.HasSuffix(id, "_SENSOR_CHN") || strings.HasSuffix(id, "_TEMP_OFFSET")):
+		return "zone_technical"
 	case strings.HasPrefix(id, "Z"):
 		return "zones"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8':
+		return "fan_" + string(id[1])
+	case strings.Contains(id, "GRP") && strings.HasSuffix(id, "_MODE"):
+		return "group_modes"
+	case strings.Contains(id, "PDC") && strings.Contains(id, "ACS") && strings.Contains(id, "PRIORITY"):
+		return "pdc_acs_priority"
+	case strings.Contains(id, "PDC") && strings.Contains(id, "PRIORITY"):
+		return "pdc_priority"
+	case strings.HasPrefix(id, "EM") && (strings.HasSuffix(id, "_ACCHI") || strings.HasSuffix(id, "_ACC2HI")):
+		return "energy_high_words"
+	case strings.HasPrefix(id, "MT") && strings.HasSuffix(id, "_XREF"):
+		return "calendar_reference"
+	case id == "DOT_RELEASE":
+		return "dot_release"
+	case strings.Contains(id, "PRIORITY") && strings.Contains(id, "ACS"):
+		return "pdc_acs_priority"
+	case strings.Contains(id, "PRIORITY"):
+		return "pdc_priority"
 	case strings.HasPrefix(id, "C"):
 		return "circuits"
 	case strings.HasPrefix(id, "S") && len(id) > 1 && id[1] >= '1' && id[1] <= '3':
 		return "sources"
-	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8':
-		return "dehumidifier"
-	case strings.HasPrefix(id, "EM"):
+		case strings.HasPrefix(id, "EM"):
 		return "energy_meters"
 	case strings.HasPrefix(id, "MT"):
 		return "calendars"
@@ -307,7 +328,7 @@ func entityGroupFor(id string) string {
 		return "dhw"
 	case strings.HasPrefix(id, "GLOBAL_"):
 		return "global"
-	case id == "FIRMWARE_RELEASE", id == "DOT_RELEASE", id == "LAST_UPDATE":
+	case id == "FIRMWARE_RELEASE", id == "LAST_UPDATE":
 		return "device"
 	default:
 		return ""
@@ -316,6 +337,11 @@ func entityGroupFor(id string) string {
 
 func entityGroupEnabled(id string, attr models.Attributes, groups map[string]bool) bool {
 	if attr.EntityCategory == "diagnostic" && !groups["diagnostics"] {
+		return false
+	}
+	// The existing dehumidifier switch remains the master VMC-family control;
+	// individual Fan N switches provide a second, more granular level.
+	if strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && !groups["dehumidifier"] {
 		return false
 	}
 	group := entityGroupFor(id)
