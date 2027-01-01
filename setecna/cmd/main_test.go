@@ -45,6 +45,9 @@ func TestEntityGroupForCandidateTechnicalFamilies(t *testing.T) {
 	for _, tc := range []struct {
 		id, want string
 	}{
+		{"ALARM_A", "alarm_bitmask_a"},
+		{"ALARM_B", "alarm_bitmask_b"},
+		{"ALARM_C", "alarm_bitmask_c"},
 		{"Z11_LINKED", "zone_technical"},
 		{"Z11_SENSOR_CHN", "zone_technical"},
 		{"Z11_TEMP_OFFSET", "zone_technical"},
