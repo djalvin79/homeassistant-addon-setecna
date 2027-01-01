@@ -20,6 +20,16 @@ declare ENTITIES_GLOBAL ENTITIES_DHW ENTITIES_ANALOG_INPUTS ENTITIES_DIGITAL_INP
 declare ENTITIES_ALARMS ENTITIES_ZONES ENTITIES_CIRCUITS ENTITIES_SOURCES
 declare ENTITIES_DEHUMIDIFIER ENTITIES_ENERGY_METERS ENTITIES_CALENDARS
 declare ENTITIES_SOLAR ENTITIES_OPENTHERM ENTITIES_DEVICE ENTITIES_DIAGNOSTICS ENTITIES_CLIMATES
+declare ENTITIES_ZONE_TECHNICAL ENTITIES_PDC_PRIORITY ENTITIES_PDC_ACS_PRIORITY ENTITIES_GROUP_MODES
+declare ENTITIES_DOT_RELEASE ENTITIES_ENERGY_HIGH_WORDS ENTITIES_CALENDAR_REFERENCE
+declare ENTITIES_FAN_1
+declare ENTITIES_FAN_2
+declare ENTITIES_FAN_3
+declare ENTITIES_FAN_4
+declare ENTITIES_FAN_5
+declare ENTITIES_FAN_6
+declare ENTITIES_FAN_7
+declare ENTITIES_FAN_8
 
 ## Get the user config options.
 REG_SYSTEM_ID="$(bashio::config 'systemID')"
@@ -45,6 +55,21 @@ ENTITIES_OPENTHERM="$(bashio::config 'entities_opentherm')"
 ENTITIES_DEVICE="$(bashio::config 'entities_device')"
 ENTITIES_DIAGNOSTICS="$(bashio::config 'entities_diagnostics')"
 ENTITIES_CLIMATES="$(bashio::config 'entities_climates')"
+ENTITIES_ZONE_TECHNICAL="$(bashio::config 'entities_zone_technical')"
+ENTITIES_PDC_PRIORITY="$(bashio::config 'entities_pdc_priority')"
+ENTITIES_PDC_ACS_PRIORITY="$(bashio::config 'entities_pdc_acs_priority')"
+ENTITIES_GROUP_MODES="$(bashio::config 'entities_group_modes')"
+ENTITIES_DOT_RELEASE="$(bashio::config 'entities_dot_release')"
+ENTITIES_ENERGY_HIGH_WORDS="$(bashio::config 'entities_energy_high_words')"
+ENTITIES_CALENDAR_REFERENCE="$(bashio::config 'entities_calendar_reference')"
+ENTITIES_FAN_1="$(bashio::config 'entities_fan_1')"
+ENTITIES_FAN_2="$(bashio::config 'entities_fan_2')"
+ENTITIES_FAN_3="$(bashio::config 'entities_fan_3')"
+ENTITIES_FAN_4="$(bashio::config 'entities_fan_4')"
+ENTITIES_FAN_5="$(bashio::config 'entities_fan_5')"
+ENTITIES_FAN_6="$(bashio::config 'entities_fan_6')"
+ENTITIES_FAN_7="$(bashio::config 'entities_fan_7')"
+ENTITIES_FAN_8="$(bashio::config 'entities_fan_8')"
 
 # ------------------------------------------------------------------------------
 # Resolve the MQTT broker connection settings.
@@ -103,6 +128,16 @@ export ENTITIES_GLOBAL ENTITIES_DHW ENTITIES_ANALOG_INPUTS ENTITIES_DIGITAL_INPU
 export ENTITIES_ALARMS ENTITIES_ZONES ENTITIES_CIRCUITS ENTITIES_SOURCES
 export ENTITIES_DEHUMIDIFIER ENTITIES_ENERGY_METERS ENTITIES_CALENDARS
 export ENTITIES_SOLAR ENTITIES_OPENTHERM ENTITIES_DEVICE ENTITIES_DIAGNOSTICS ENTITIES_CLIMATES
+export ENTITIES_ZONE_TECHNICAL ENTITIES_PDC_PRIORITY ENTITIES_PDC_ACS_PRIORITY ENTITIES_GROUP_MODES
+export ENTITIES_DOT_RELEASE ENTITIES_ENERGY_HIGH_WORDS ENTITIES_CALENDAR_REFERENCE
+export ENTITIES_FAN_1
+export ENTITIES_FAN_2
+export ENTITIES_FAN_3
+export ENTITIES_FAN_4
+export ENTITIES_FAN_5
+export ENTITIES_FAN_6
+export ENTITIES_FAN_7
+export ENTITIES_FAN_8
 
 bashio::log.info "Starting Setecna add-on (systemID: ${REG_SYSTEM_ID}, broker: ${MQTT_HOST}:${MQTT_PORT})"
 
