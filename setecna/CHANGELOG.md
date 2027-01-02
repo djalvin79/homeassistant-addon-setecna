@@ -1,3 +1,9 @@
+## 1.4.19
+
+- **Configuration UI:** put the technical and advanced entities separator on its own paragraph line in Italian and English translations.
+- **Log wording:** correct the Setecna spelling in the connection log message.
+- **Fan flow-rate range:** increase the maximum configurable flow rate for all fan profiles from 250 to 500 m³/h; raw REG scaling and command conversion are unchanged.
+
 ## 1.4.15
 
 - **Independent alarm bitmask filters:** add separate enable/disable options for raw alarm bitmasks A, B and C. They remain subordinate to the existing alarms master switch; the *Alarm active* summary can stay enabled while individual raw bitmasks are hidden.
