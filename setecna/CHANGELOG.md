@@ -1,3 +1,10 @@
+## 1.4.20
+
+- **Zone DEUM semantics:** rename the misleading zone entity from *dehumidify demand* to *dehumidification only mode*. Its REG meaning is a configuration mode, not a live humidity demand; the existing parameter key, MQTT topic and unique ID are preserved.
+- **Humidity setpoint readout:** add a dedicated sensor-domain readout for each zone with a valid RH probe, alongside the existing writable humidity setpoint number. The sensor reads the same state topic and does not create another REG command.
+- **Stale zone cleanup:** clear retained discovery configs for all entity types belonging to zones whose REG descriptor is absent or zero, including measurements, setpoints, forcing controls and technical diagnostics. Climate cleanup remains handled by the existing climate discovery path.
+- **Compatibility:** existing entity IDs, MQTT topics, unique IDs and Recorder history are preserved for existing entities; the humidity readout is additive.
+
 ## 1.4.19
 
 - **Configuration UI:** put the technical and advanced entities separator on its own paragraph line in Italian and English translations.
