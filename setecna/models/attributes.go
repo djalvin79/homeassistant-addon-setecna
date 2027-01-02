@@ -533,7 +533,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					ValueTemplate:  "{{ value | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_DEUM"] = Attributes{
-					Name:          base + " dehumidify demand",
+					Name:          base + " dehumidification only mode",
 					EntityType:    "binary_sensor",
 					ValueTemplate: "{% if value == \"1\" %}on{% else %}off{% endif %}",
 				}
@@ -685,6 +685,21 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						StateClass:        "measurement",
 						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
+					}
+					// Keep an explicit sensor readout alongside the writable number
+					// so the humidity target is visible with the zone measurements.
+					stateFrom := "sensor/Z" + fmt.Sprint(i) + "_SET_RH"
+					if write {
+						stateFrom = "number/Z" + fmt.Sprint(i) + "_SET_RH"
+					}
+					m["Z"+fmt.Sprint(i)+"_SET_RH_SENSOR"] = Attributes{
+						Name:              base + " humidity setpoint readout",
+						EntityType:        "sensor",
+						DeviceClass:       "humidity",
+						UnitOfMeasurement: "%",
+						StateClass:        "measurement",
+						StateFrom:         stateFrom,
+						ValueTemplate:     "{{ value | int / 10 }}",
 					}
 				}
 				if write {
