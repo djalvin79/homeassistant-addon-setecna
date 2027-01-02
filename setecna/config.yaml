@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration#app-configuration
 name: Setecna REG system
-version: "1.4.18"
+version: "1.4.19"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
