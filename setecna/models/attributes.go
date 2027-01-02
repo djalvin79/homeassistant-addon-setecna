@@ -890,7 +890,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 		if from["D"+fmt.Sprint(i)+"_SPEED_LOW"] != "0" && from["D"+fmt.Sprint(i)+"_SPEED_ECONOMY"] != "0" {
 			if static {
 				fan := "D" + fmt.Sprint(i)
-				binaryState := "{% if value == \\"1\\" %}on{% else %}off{% endif %}"
+				binaryState := `{% if value == "1" %}on{% else %}off{% endif %}`
 				m[fan+"_OUTPUT_RENEW"] = Attributes{
 					Name:          "Fan " + fmt.Sprint(i) + " renewal active",
 					EntityType:    "binary_sensor",
