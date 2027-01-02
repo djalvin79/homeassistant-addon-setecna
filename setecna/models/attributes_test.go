@@ -119,3 +119,28 @@ func TestZoneDEUMIsNamedDehumidificationOnlyMode(t *testing.T) {
 		t.Errorf("unexpected DEUM name: %q", got)
 	}
 }
+
+
+func TestFanOperatingSensorsAreMappedWhenAvailable(t *testing.T) {
+	from := map[string]string{
+		"D2_SPEED_LOW": "20", "D2_SPEED_ECONOMY": "25",
+		"D2_OUTPUT_INTG": "1", "D2_OUTPUT_VALV": "0",
+		"D2_MAINOUT": "192", "D2_DPLIMIT": "5",
+	}
+	params := make(ParamsMap)
+	params.AddEnabledParams(from, true)
+	for _, id := range []string{
+		"D2_OUTPUT_RENEW", "D2_OUTPUT_DEUM", "D2_OUTPUT_INTG",
+		"D2_OUTPUT_VALV", "D2_BOOST_ACTIVE", "D2_BOOST_REMAINING",
+	} {
+		if _, ok := params[id]; !ok {
+			t.Errorf("fan operating entity %s was not mapped", id)
+		}
+	}
+	if params["D2_BOOST_ACTIVE"].EntityType != "binary_sensor" {
+		t.Errorf("Boost active entity type = %q, want binary_sensor", params["D2_BOOST_ACTIVE"].EntityType)
+	}
+	if params["D2_BOOST_REMAINING"].UnitOfMeasurement != "min" {
+		t.Errorf("Boost remaining unit = %q, want min", params["D2_BOOST_REMAINING"].UnitOfMeasurement)
+	}
+}
