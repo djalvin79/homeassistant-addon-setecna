@@ -76,7 +76,10 @@ configuration:
     description: Create or hide entities marked as diagnostic within each group.
   entities_climates:
     name: Climate entities
-    description: "Create or hide native Home Assistant Climate entities (requires Advanced integration).\n\n────────── TECHNICAL AND ADVANCED ENTITIES ──────────"
+    description: |-
+      Create or hide native Home Assistant Climate entities (requires Advanced integration).
+
+      ────────── TECHNICAL AND ADVANCED ENTITIES ──────────
   entities_zone_technical:
     name: Technical zone parameters
     description: Create or hide zone diagnostic sensors such as linked zone, sensor channel and temperature offset.
