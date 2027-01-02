@@ -125,6 +125,150 @@ configuration:
   entities_fan_8:
     name: Fan 8
     description: Create or hide all entities belonging to Fan 8.
+  entities_fan_1_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_1_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_1_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_1_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_1_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_1_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_2_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_2_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_2_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_2_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_2_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_2_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_3_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_3_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_3_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_3_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_3_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_3_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_4_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_4_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_4_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_4_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_4_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_4_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_5_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_5_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_5_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_5_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_5_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_5_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_6_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_6_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_6_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_6_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_6_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_6_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_7_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_7_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_7_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_7_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_7_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_7_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
+  entities_fan_8_renew:
+    name: Renewal active
+    description: Create or hide the sensor indicating the active renewal output.
+  entities_fan_8_deum:
+    name: Dehumidification active
+    description: Create or hide the sensor indicating the active dehumidification output.
+  entities_fan_8_intg:
+    name: Integration active
+    description: Create or hide the sensor indicating the active integration output.
+  entities_fan_8_valv:
+    name: VMC collector valve active
+    description: Create or hide the sensor indicating the VMC collector valve output.
+  entities_fan_8_boost_active:
+    name: Boost active
+    description: Create or hide the sensor indicating whether the fan is in Boost mode.
+  entities_fan_8_boost_remaining:
+    name: Boost minutes remaining
+    description: Create or hide the sensor showing the remaining Boost timer minutes.
   entities_alarm_bitmask_a:
     name: Alarm bitmask A
     description: Create or hide the raw diagnostic register for alarm bitmask A.
