@@ -73,7 +73,7 @@ func main() {
 			break
 		}
 	}
-	log.Print("Connected to remote Setercna servers")
+	log.Print("Connected to remote Setecna servers")
 
 	go do(mqttServer, scraper, groups)
 
@@ -157,6 +157,7 @@ func do(m *mqtt.MqttServer, s *scraper.Scraper, groups map[string]bool) {
 	for paramKey, paramAttributes := range toRemoveParams {
 		publishEntityRemoval(m, systemID, paramKey, paramAttributes)
 	}
+	publishStaleZoneDiscoveryCleanup(m, systemID, responseMap)
 
 	// Build the complete active discovery map first. Excluded families are
 	// explicitly removed with retained empty discovery payloads, so changing a
@@ -362,6 +363,60 @@ func entityGroupEnabled(id string, attr models.Attributes, groups map[string]boo
 	}
 	enabled, ok := groups[group]
 	return !ok || enabled
+}
+
+
+// publishStaleZoneDiscoveryCleanup clears every retained entity config for
+// zone slots whose REG descriptor is absent/zero. Old releases could leave
+// sensors, controls and diagnostic entities behind even after the slot was
+// excluded from the active ParamsMap. Climate configs are handled separately.
+func publishStaleZoneDiscoveryCleanup(m *mqtt.MqttServer, systemID string, from map[string]string) {
+	entityTypes := map[string][]string{
+		"OUTPUT":       {"binary_sensor"},
+		"TEMP":         {"sensor"},
+		"ZONE_MODE":    {"sensor"},
+		"ZONE_SET":     {"sensor"},
+		"SENSOR_CHN":   {"sensor"},
+		"DEUM":         {"binary_sensor"},
+		"TEMP_OFFSET":  {"sensor"},
+		"LINKED":       {"sensor"},
+		"DEWPOINT":     {"sensor"},
+		"FORCING":      {"sensor", "select"},
+		"SET_CW":       {"sensor", "number"},
+		"SET_EW":       {"sensor", "number"},
+		"SET_CS":       {"sensor", "number"},
+		"SET_ES":       {"sensor", "number"},
+		"RH":           {"sensor"},
+		"SET_RH":       {"sensor", "number"},
+		"SET_RH_SENSOR":{"sensor"},
+	}
+	for i := 1; i <= 32; i++ {
+		prefix := "Z" + strconv.Itoa(i)
+		descr := from[prefix+"_DESCR"]
+		sensor := from[prefix+"_SENSOR_CHN"]
+		hasDescriptor := descr != "" && descr != "0"
+		hasSensorChannel := sensor != "" && sensor != "0"
+		if hasDescriptor && hasSensorChannel {
+			continue
+		}
+		// A configured sensorless zone may legitimately retain its forcing
+		// selector; every measurement/setpoint/technical entity is stale.
+		keepForcing := hasDescriptor &&
+			from[prefix+"_ZONE_XREF"] != "" && from[prefix+"_ZONE_XREF"] != "0"
+		for suffix, domains := range entityTypes {
+			if suffix == "FORCING" && keepForcing {
+				continue
+			}
+			for _, domain := range domains {
+				m.Publish(mqtt.Message{
+					Topic:   "homeassistant/" + domain + "/" + systemID + "_" + prefix + "_" + suffix + "/config",
+					Message: "",
+					Qos:     0,
+					Retain:  true,
+				})
+			}
+		}
+	}
 }
 
 func publishEntityRemoval(m *mqtt.MqttServer, systemID, paramKey string, attributes models.Attributes) {

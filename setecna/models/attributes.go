@@ -533,7 +533,7 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 					ValueTemplate:  "{{ value | int }}",
 				}
 				m["Z"+fmt.Sprint(i)+"_DEUM"] = Attributes{
-					Name:          base + " dehumidify demand",
+					Name:          base + " dehumidification only mode",
 					EntityType:    "binary_sensor",
 					ValueTemplate: "{% if value == \"1\" %}on{% else %}off{% endif %}",
 				}
@@ -686,6 +686,21 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
 					}
+					// Keep an explicit sensor readout alongside the writable number
+					// so the humidity target is visible with the zone measurements.
+					stateFrom := "sensor/Z" + fmt.Sprint(i) + "_SET_RH"
+					if write {
+						stateFrom = "number/Z" + fmt.Sprint(i) + "_SET_RH"
+					}
+					m["Z"+fmt.Sprint(i)+"_SET_RH_SENSOR"] = Attributes{
+						Name:              base + " humidity setpoint readout",
+						EntityType:        "sensor",
+						DeviceClass:       "humidity",
+						UnitOfMeasurement: "%",
+						StateClass:        "measurement",
+						StateFrom:         stateFrom,
+						ValueTemplate:     "{{ value | int / 10 }}",
+					}
 				}
 				if write {
 					m["Z"+fmt.Sprint(i)+"_SET_RH"] = Attributes{
@@ -699,6 +714,17 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						StateClass:        "measurement",
 						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
+					}
+					// The writable number remains the command entity; this additional
+					// sensor exposes its current target alongside zone measurements.
+					m["Z"+fmt.Sprint(i)+"_SET_RH_SENSOR"] = Attributes{
+						Name:              base + " humidity setpoint readout",
+						EntityType:        "sensor",
+						DeviceClass:       "humidity",
+						UnitOfMeasurement: "%",
+						StateClass:        "measurement",
+						StateFrom:         "number/Z" + fmt.Sprint(i) + "_SET_RH",
+						ValueTemplate:     "{{ value | int / 10 }}",
 					}
 				}
 			}
@@ -924,7 +950,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " low flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
@@ -935,7 +961,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " medium flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
@@ -946,7 +972,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " high flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
@@ -957,7 +983,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " boost flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
@@ -968,7 +994,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " economy flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
@@ -979,7 +1005,7 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 					Name:              "Fan " + fmt.Sprint(i) + " comfort flow rate",
 					EntityType:        "number",
 					UnitOfMeasurement: "m³/h",
-					Max:               250,
+					Max:               500,
 					Min:               100,
 					Step:              10,
 					StateClass:        "measurement",
