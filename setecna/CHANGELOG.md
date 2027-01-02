@@ -25,17 +25,16 @@
 - **Compatibility and history:** all existing REG parameter IDs, MQTT state topics, discovery topics, unique IDs and entity naming inputs remain unchanged for retained entities. New filters default to enabled, and excluded entities are removed through retained MQTT discovery tombstones so they can be restored by re-enabling the option.
 - **Tests:** add regression coverage for sensorless zones, temperature-only zones and humidity-equipped zones.
 
-
 - **Select-only Updating diagnostics:** every writable MQTT select receives its own diagnostic status sensor. It reports Updating immediately, then Confirmed only after a fresh REG readback; failures/timeouts are reported separately. Select option lists remain unchanged, and non-select entities do not receive Updating sensors.
 - **Immediate Home Assistant feedback for all writable parameters:** when a command arrives on MQTT, publish its already-transformed raw REG value immediately on the same entity state topic. This applies to selectors, calendar forcing, numeric setpoints (temperature/humidity) and other writable entities without adding per-entity Updating sensors.
 - **REG remains the source of truth:** keep the pending target for each parameter and suppress older REG readbacks until a post-write read confirms the exact requested value. A newer command supersedes the older target; older queued commands are skipped and older results cannot clear the latest target.
-- **Failure recovery:** if the HTTP write fails or confirmation times out, restore the last value actually read from the REG on the existing state topic; Z19 retains its dedicated diagnostic progress sensor. Existing MQTT topics, unique IDs and Recorder history are preserved.
+- **Failure recovery:** if the HTTP write fails or confirmation times out, restore the last value actually read from the REG on the existing state topic. Existing MQTT topics, unique IDs and Recorder history are preserved.
 
 ## 1.4.12
 
 - **Reliable consecutive forcing commands:** MQTT callbacks now enqueue commands and return immediately; a dedicated worker sends writes sequentially so a second choice (for example Automatic while Comfort is still updating) is not blocked or lost. Superseded queued writes are skipped, and completion/failure of an older request cannot clear a newer target.
-- **Honest Z19 progress indicator:** add the diagnostic sensor *Zona 19 - Ricircolo command status* with `Updating...`, `Confirmed`, `Command failed`, `Command queue full`, and `Timed out` states. The four preset options remain unchanged. A REG value is accepted as confirmation only after the corresponding HTTP write has completed.
-- **Compatibility:** existing Z19 selector entity ID, MQTT command/state topics, REG parameter IDs and Recorder history remain unchanged; only a new diagnostic sensor is added.
+- **Forcing command status:** add a diagnostic sensor for writable forcing selectors with `Updating...`, `Confirmed`, `Command failed`, `Command queue full`, and `Timed out` states. A REG value is accepted as confirmation only after the corresponding HTTP write has completed.
+- **Compatibility:** existing forcing selector entity IDs, MQTT command/state topics, REG parameter IDs and Recorder history remain unchanged; only the diagnostic status sensor is additive.
 
 ## 1.4.11
 
@@ -43,11 +42,11 @@
 
 ## 1.4.10
 
-- **Zone discovery and sensorless technical-zone control:** expose zones only when the REG supplies a valid zone descriptor, so slots without a configured descriptor are not published even if a sensor-channel value is present. For configured zones without an ambient sensor, expose only the existing `Zx_FORCING` parameter as the standard four-option Home Assistant selector (including **Zona 19 - Ricircolo**). The selector uses the same native REG mapping as sensor-equipped zones (0 automatic, 1 forced off, 2 forced economy, 3 forced comfort). No fake temperature entities or Climate entity are created for sensorless zones; existing zone identifiers and MQTT parameter topics remain unchanged.
+- **Zone discovery and sensorless technical-zone control:** expose zones only when the REG supplies a valid zone descriptor, so slots without a configured descriptor are not published even if a sensor-channel value is present. For configured zones without an ambient sensor, expose only the existing forcing parameter as the standard four-option Home Assistant selector. The selector uses the native REG mapping (0 automatic, 1 forced off, 2 forced economy, 3 forced comfort). No fake temperature entities or Climate entity are created for sensorless zones; existing zone identifiers and MQTT parameter topics remain unchanged.
 
 ## 1.4.9
 
-- **REG label decoding:** correctly resolve the extended free-text descriptor range (including references 192–239). Zone 19 now resolves descriptor 218 to the REG label **Ricircolo**.
+- **REG label decoding:** correctly resolve the extended free-text descriptor range (including references 192–239), so configured zones and other entities use the corresponding REG labels.
 - **Sortable zone and calendar names:** zones and their related Climate entities use `Zona NN - nome REG`; calendars use `Calendar NN - nome REG`. Two-digit numbering keeps entities in numeric order in Home Assistant. MQTT topics, unique IDs and parameter identifiers are unchanged.
 - **Server failover:** after the first failed login on the primary portal, wait 10 seconds and try the next configured endpoint instead of waiting for three failures. While on a fallback, continue probing the primary every two minutes and return automatically as soon as it accepts login. Server changes still force a full data refresh.
 - **Entity-family configuration:** add independent enable/disable options for general entities, DHW, analog and digital inputs, alarms, zones, circuits, sources, dehumidifiers/VMC, energy meters, calendars, solar thermal, OpenTherm, device diagnostics, diagnostic sensors and native Climate entities. All options default to enabled. Disabled families have their retained MQTT discovery entries cleared; re-enabling a family recreates its entities.
@@ -121,7 +120,8 @@ Merges upstream **1.1.2** (network capability for HA Supervised / Debian 12, `MT
 - Bump home-assistant/builder from 2024.08.2 to 2025.03.0
 - Bump docker/login-action from 3.3.0 to 3.4.0
 - Bump docker/login-action from 3.4.0 to 3.7.0
-- Bump actions/checkout from 4.2.2 to 6.0.2
+- Bump actions/checkout from 4.2.2 to 4.2.1
+- Bump actions/checkout from 4.2.1 to 4.2.2
 - Bump home-assistant/builder from 2025.03.0 to 2025.11.0
 - Bump frenck/action-addon-linter from 2.18 to 2.21
 
@@ -129,9 +129,8 @@ Merges upstream **1.1.2** (network capability for HA Supervised / Debian 12, `MT
 
 - Bump home-assistant/builder from 2024.08.1 to 2024.08.2
 - Bump actions/checkout from 4.1.7 to 4.2.1
-- Bump frenck/action-addon-linter from 2.15 to 2.17
 - Bump actions/checkout from 4.2.1 to 4.2.2
-- Bump frenck/action-addon-linter from 2.17 to 2.18
+- Bump frenck/action-addon-linter from 2.15 to 2.17
 - Add network capability to make this run on HA Supervised on Debian 12
 
 ## 1.1.0
