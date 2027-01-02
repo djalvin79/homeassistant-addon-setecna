@@ -715,6 +715,17 @@ func (m ParamsMap) addZones(from map[string]string, static, read, write bool) {
 						ValueTemplate:     "{{ value | int / 10 }}",
 						CommandTemplate:   "{{ (value * 10) | int }}",
 					}
+					// The writable number remains the command entity; this additional
+					// sensor exposes its current target alongside zone measurements.
+					m["Z"+fmt.Sprint(i)+"_SET_RH_SENSOR"] = Attributes{
+						Name:              base + " humidity setpoint readout",
+						EntityType:        "sensor",
+						DeviceClass:       "humidity",
+						UnitOfMeasurement: "%",
+						StateClass:        "measurement",
+						StateFrom:         "number/Z" + fmt.Sprint(i) + "_SET_RH",
+						ValueTemplate:     "{{ value | int / 10 }}",
+					}
 				}
 			}
 		}
