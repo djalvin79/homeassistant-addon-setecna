@@ -29,7 +29,6 @@ configuration:
   additional_servers:
     name: Server aggiuntivi
     description: "Opzionale. Inserisci host o URL separati da virgola, punto e virgola o a capo. Verranno provati dopo i due indirizzi Setecna predefiniti."
-
   entities_global:
     name: Entità generali
     description: Genera o nasconde le entità di stato e configurazione generali del REG.
@@ -77,4 +76,58 @@ configuration:
     description: Genera o nasconde le entità marcate come diagnostiche all'interno dei gruppi.
   entities_climates:
     name: Entità Climate
-    description: Genera o nasconde le entità Climate native di Home Assistant (richiede Integrazione avanzata).
+    description: "Genera o nasconde le entità Climate native di Home Assistant (richiede Integrazione avanzata).\n\n────────── ENTITÀ TECNICHE E AVANZATE ──────────"
+  entities_zone_technical:
+    name: Parametri tecnici delle zone
+    description: Genera o nasconde i sensori diagnostici delle zone, come zona collegata, canale del sensore e offset della temperatura.
+  entities_pdc_priority:
+    name: Priorità della pompa di calore
+    description: Genera o nasconde il parametro di priorità della pompa di calore.
+  entities_pdc_acs_priority:
+    name: Priorità ACS della pompa di calore
+    description: Genera o nasconde il parametro di priorità della pompa di calore per la produzione di acqua calda sanitaria.
+  entities_group_modes:
+    name: Modalità dei gruppi
+    description: Genera o nasconde i parametri diagnostici delle modalità dei gruppi.
+  entities_dot_release:
+    name: Versione DOT
+    description: Genera o nasconde il parametro diagnostico relativo alla versione DOT della centralina.
+  entities_energy_high_words:
+    name: Parole alte dei contatori energetici
+    description: Genera o nasconde i registri diagnostici di parte alta dei contatori energetici.
+  entities_calendar_reference:
+    name: Riferimenti dei calendari
+    description: Genera o nasconde i parametri diagnostici di riferimento e rinnovo dei calendari.
+  entities_fan_1:
+    name: Ventilatore 1
+    description: Genera o nasconde tutte le entità del ventilatore 1.
+  entities_fan_2:
+    name: Ventilatore 2
+    description: Genera o nasconde tutte le entità del ventilatore 2.
+  entities_fan_3:
+    name: Ventilatore 3
+    description: Genera o nasconde tutte le entità del ventilatore 3.
+  entities_fan_4:
+    name: Ventilatore 4
+    description: Genera o nasconde tutte le entità del ventilatore 4.
+  entities_fan_5:
+    name: Ventilatore 5
+    description: Genera o nasconde tutte le entità del ventilatore 5.
+  entities_fan_6:
+    name: Ventilatore 6
+    description: Genera o nasconde tutte le entità del ventilatore 6.
+  entities_fan_7:
+    name: Ventilatore 7
+    description: Genera o nasconde tutte le entità del ventilatore 7.
+  entities_fan_8:
+    name: Ventilatore 8
+    description: Genera o nasconde tutte le entità del ventilatore 8.
+  entities_alarm_bitmask_a:
+    name: Bitmask allarmi A
+    description: Genera o nasconde il registro diagnostico grezzo della bitmask allarmi A.
+  entities_alarm_bitmask_b:
+    name: Bitmask allarmi B
+    description: Genera o nasconde il registro diagnostico grezzo della bitmask allarmi B.
+  entities_alarm_bitmask_c:
+    name: Bitmask allarmi C
+    description: Genera o nasconde il registro diagnostico grezzo della bitmask allarmi C.
