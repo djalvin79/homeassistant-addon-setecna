@@ -76,7 +76,10 @@ configuration:
     description: Genera o nasconde le entità marcate come diagnostiche all'interno dei gruppi.
   entities_climates:
     name: Entità Climate
-    description: "Genera o nasconde le entità Climate native di Home Assistant (richiede Integrazione avanzata).\n\n────────── ENTITÀ TECNICHE E AVANZATE ──────────"
+    description: |-
+      Genera o nasconde le entità Climate native di Home Assistant (richiede Integrazione avanzata).
+
+      ────────── ENTITÀ TECNICHE E AVANZATE ──────────
   entities_zone_technical:
     name: Parametri tecnici delle zone
     description: Genera o nasconde i sensori diagnostici delle zone, come zona collegata, canale del sensore e offset della temperatura.
