@@ -11,8 +11,8 @@ func TestEntityGroupForFanEntities(t *testing.T) {
 		id, want string
 	}{
 		{"D1_SPEED_LOW", "fan_1"},
-		{"D2_OUTPUT_RENEW", "fan_2"},
-		{"D3_OUTPUT_DEUM", "fan_3"},
+		{"D2_OUTPUT_RENEW", "fan_2_renew"},
+		{"D3_OUTPUT_DEUM", "fan_3_deum"},
 		{"D8_SPEED_COMFORT", "fan_8"},
 	} {
 		if got := entityGroupFor(tc.id); got != tc.want {
