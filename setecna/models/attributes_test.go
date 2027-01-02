@@ -82,3 +82,40 @@ func TestDisabledParamsClearStaleZoneDiscoveryEntities(t *testing.T) {
 		t.Error("zone 2 has a valid RH probe; its DEUM entity must not be removed")
 	}
 }
+
+func TestZoneWithHumiditySensorExposesHumiditySetpointReadout(t *testing.T) {
+	from := map[string]string{
+		"Z3_DESCR":      "1",
+		"Z3_SENSOR_CHN": "3",
+		"Z3_TEMP":       "215",
+		"Z3_RH":         "550",
+	}
+	params := make(ParamsMap)
+	params.AddEnabledParams(from, false)
+
+	attr, ok := params["Z3_SET_RH"]
+	if !ok || attr.EntityType != "number" {
+		t.Fatalf("expected writable humidity setpoint number, got %+v (exists=%v)", attr, ok)
+	}
+	readout, ok := params["Z3_SET_RH_SENSOR"]
+	if !ok {
+		t.Fatal("humidity setpoint sensor readout is missing")
+	}
+	if readout.EntityType != "sensor" || readout.StateFrom != "number/Z3_SET_RH" {
+		t.Errorf("unexpected humidity setpoint readout mapping: %+v", readout)
+	}
+}
+
+func TestZoneDEUMIsNamedDehumidificationOnlyMode(t *testing.T) {
+	from := map[string]string{
+		"Z4_DESCR":      "1",
+		"Z4_SENSOR_CHN": "4",
+		"Z4_TEMP":       "215",
+		"Z4_RH":         "550",
+	}
+	params := make(ParamsMap)
+	params.AddEnabledParams(from, false)
+	if got := params["Z4_DEUM"].Name; got != "Zona 04 dehumidification only mode" {
+		t.Errorf("unexpected DEUM name: %q", got)
+	}
+}
