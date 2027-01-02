@@ -1,36 +1,34 @@
 configuration:
   systemID:
-    name: SystemID
-    description: "The ID of the REG system you are trying to connecto to."
+    name: System ID
+    description: The ID of the REG system you want to connect to.
   username:
     name: Username
-    description: "The name of the user used to connect to the web portal."
+    description: The username used to connect to the remote management portal.
   password:
     name: Password
-    description: "The password of the user used to connect to the web portal."
+    description: The password used to connect to the remote management portal.
   readonly:
-    name: Readonly
-    description: "The addon will only create diagnostic entities in Home Assistant, thus preventing the modification of the configurations of your REG system"
+    name: Read-only mode
+    description: "Only diagnostic entities will be created in Home Assistant, preventing changes to your REG system configuration."
   adv_int:
     name: Advanced integration
-    description: "[Only with readonly disabled] The addon will try to translate the parameters of the REG system into native Home Assistant entities (Ex: Zone REG <-> Climate HA)."
+    description: "[Only when read-only mode is disabled] Where possible, the add-on converts REG parameters into native Home Assistant entities (e.g. REG zones as HA Climate entities)."
   mqtt_host:
     name: MQTT host (manual)
-    description: "Optional. Leave empty to auto-detect the broker from the Mosquitto add-on. Set it to connect to an external/manually configured MQTT broker."
+    description: "Optional. Leave empty to auto-detect the broker from the Mosquitto add-on. Set this to connect to an external or manually configured MQTT broker."
   mqtt_port:
     name: MQTT port (manual)
-    description: "Port of the manually configured MQTT broker. Only used when 'MQTT host (manual)' is set. Defaults to 1883."
+    description: "Port of the manually configured MQTT broker. Used only when 'MQTT host (manual)' is set. Defaults to 1883."
   mqtt_user:
     name: MQTT username (manual)
     description: "Username for the manually configured MQTT broker. Leave empty for an anonymous broker."
   mqtt_password:
     name: MQTT password (manual)
     description: "Password for the manually configured MQTT broker. Leave empty for an anonymous broker."
-
   additional_servers:
-    name: Additional server URLs
-    description: "Optional comma-, semicolon-, or newline-separated hostnames or URLs to try after the two built-in Setecna endpoints."
-
+    name: Additional servers
+    description: "Optional comma-, semicolon-, or newline-separated hosts or URLs to try after the two default Setecna endpoints."
   entities_global:
     name: General entities
     description: Create or hide general REG status and configuration entities.
@@ -78,4 +76,58 @@ configuration:
     description: Create or hide entities marked as diagnostic within each group.
   entities_climates:
     name: Climate entities
-    description: Create or hide native Home Assistant Climate entities (requires Advanced integration).
+    description: "Create or hide native Home Assistant Climate entities (requires Advanced integration).\n\n────────── TECHNICAL AND ADVANCED ENTITIES ──────────"
+  entities_zone_technical:
+    name: Technical zone parameters
+    description: Create or hide zone diagnostic sensors such as linked zone, sensor channel and temperature offset.
+  entities_pdc_priority:
+    name: Heat pump priority
+    description: Create or hide the heat pump priority parameter.
+  entities_pdc_acs_priority:
+    name: DHW heat pump priority
+    description: Create or hide the heat pump priority parameter for domestic hot water production.
+  entities_group_modes:
+    name: Group modes
+    description: Create or hide diagnostic group-mode parameters.
+  entities_dot_release:
+    name: DOT release
+    description: Create or hide the controller DOT release diagnostic parameter.
+  entities_energy_high_words:
+    name: Energy meter high words
+    description: Create or hide the diagnostic high-word energy meter registers.
+  entities_calendar_reference:
+    name: Calendar references
+    description: Create or hide diagnostic calendar reference and renewal parameters.
+  entities_fan_1:
+    name: Fan 1
+    description: Create or hide all entities belonging to Fan 1.
+  entities_fan_2:
+    name: Fan 2
+    description: Create or hide all entities belonging to Fan 2.
+  entities_fan_3:
+    name: Fan 3
+    description: Create or hide all entities belonging to Fan 3.
+  entities_fan_4:
+    name: Fan 4
+    description: Create or hide all entities belonging to Fan 4.
+  entities_fan_5:
+    name: Fan 5
+    description: Create or hide all entities belonging to Fan 5.
+  entities_fan_6:
+    name: Fan 6
+    description: Create or hide all entities belonging to Fan 6.
+  entities_fan_7:
+    name: Fan 7
+    description: Create or hide all entities belonging to Fan 7.
+  entities_fan_8:
+    name: Fan 8
+    description: Create or hide all entities belonging to Fan 8.
+  entities_alarm_bitmask_a:
+    name: Alarm bitmask A
+    description: Create or hide the raw diagnostic register for alarm bitmask A.
+  entities_alarm_bitmask_b:
+    name: Alarm bitmask B
+    description: Create or hide the raw diagnostic register for alarm bitmask B.
+  entities_alarm_bitmask_c:
+    name: Alarm bitmask C
+    description: Create or hide the raw diagnostic register for alarm bitmask C.
