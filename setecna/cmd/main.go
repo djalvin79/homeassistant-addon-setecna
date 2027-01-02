@@ -393,10 +393,20 @@ func publishStaleZoneDiscoveryCleanup(m *mqtt.MqttServer, systemID string, from 
 	for i := 1; i <= 32; i++ {
 		prefix := "Z" + strconv.Itoa(i)
 		descr := from[prefix+"_DESCR"]
-		if descr != "" && descr != "0" {
+		sensor := from[prefix+"_SENSOR_CHN"]
+		hasDescriptor := descr != "" && descr != "0"
+		hasSensorChannel := sensor != "" && sensor != "0"
+		if hasDescriptor && hasSensorChannel {
 			continue
 		}
+		// A configured sensorless zone may legitimately retain its forcing
+		// selector; every measurement/setpoint/technical entity is stale.
+		keepForcing := hasDescriptor &&
+			from[prefix+"_ZONE_XREF"] != "" && from[prefix+"_ZONE_XREF"] != "0"
 		for suffix, domains := range entityTypes {
+			if suffix == "FORCING" && keepForcing {
+				continue
+			}
 			for _, domain := range domains {
 				m.Publish(mqtt.Message{
 					Topic:   "homeassistant/" + domain + "/" + systemID + "_" + prefix + "_" + suffix + "/config",
