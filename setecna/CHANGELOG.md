@@ -1,3 +1,9 @@
+## 1.4.21
+
+- **Per-fan operating status:** add independent visibility controls for renewal, dehumidification, integration, VMC collector valve, Boost active state and Boost remaining minutes for each Fan 1–8. The existing per-fan master switches and VMC/dehumidifier master switch remain in place.
+- **Boost state:** derive a read-only binary sensor from the REG `D*_MAINOUT` status code (`192` = Boost); expose the remaining timer from `D*_DPLIMIT` in minutes. No Boost command switch or REG write is added in this release.
+- **Compatibility:** existing fan flow-rate and output entity identifiers, MQTT state topics and unique IDs are preserved. New visibility options default to enabled; hiding an entity clears only its retained MQTT discovery configuration, allowing it to be restored later.
+
 ## 1.4.20
 
 - **Zone DEUM semantics:** rename the misleading zone entity from *dehumidify demand* to *dehumidification only mode*. Its REG meaning is a configuration mode, not a live humidity demand; the existing parameter key, MQTT topic and unique ID are preserved.
