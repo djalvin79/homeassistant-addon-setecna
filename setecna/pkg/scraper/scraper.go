@@ -135,6 +135,17 @@ func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (m
 				})
 			}
 		}
+		if strings.HasSuffix(sensor.ID, "_DPLIMIT") {
+			remainingID := strings.TrimSuffix(sensor.ID, "_DPLIMIT") + "_BOOST_REMAINING"
+			if _, ok := params[remainingID]; ok {
+				msgs = append(msgs, mqtt.Message{
+					Topic:   "homeassistant/sensor/" + systemID + "_" + remainingID,
+					Message: string(sensor.V),
+					Qos:     0,
+					Retain:  true,
+				})
+			}
+		}
 		if _, ok := params[sensor.ID]; ok {
 			if sensor.ID == "LAST_UPDATE" {
 				if sensor.V != "" {
