@@ -134,6 +134,8 @@ func (m ParamsMap) AddDisabledParams(from map[string]string, isReadOnly bool) {
 	m.addSolar(from, false, !isReadOnly, isReadOnly)
 	m.addOpenTherm(from, false, !isReadOnly, isReadOnly)
 	m.addDevice(from, false, !isReadOnly, isReadOnly)
+	// Remove stale zone discovery configs left by older releases.
+	m.addZoneDiscoveryCleanup(from)
 	// Clear the retained MQTT discovery config for the legacy Zone 19 switch
 	// created by v1.4.5. This is a cleanup tombstone, not an exposed entity.
 	m["Z19_FORCE_COMFORT"] = Attributes{EntityType: "switch"}
@@ -178,6 +180,31 @@ func isDiagnostic(id string) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// addZoneDiscoveryCleanup schedules retained MQTT discovery tombstones for
+// zone entities that older add-on versions may have created. Removing an entity
+// from AddEnabledParams alone is not enough: Home Assistant keeps its retained
+// MQTT discovery config until a tombstone is explicitly published.
+func (m ParamsMap) addZoneDiscoveryCleanup(from map[string]string) {
+	for i := 1; i <= 32; i++ {
+		n := "Z" + fmt.Sprint(i)
+		descr := from[n+"_DESCR"]
+		sensor := from[n+"_SENSOR_CHN"]
+		hasRH := from[n+"_RH"] != "" && from[n+"_RH"] != "32769"
+
+		// Dehumidify demand is meaningful only when the zone has an RH probe.
+		if !hasRH {
+			m[n+"_DEUM"] = Attributes{EntityType: "binary_sensor"}
+		}
+
+		// LINKED is a technical attribute of an exposed zone. If the REG no
+		// longer marks the slot as configured, clear any retained entity left
+		// by an earlier release (DESCR=0 is the confirmed hidden-zone marker).
+		if descr == "" || descr == "0" || sensor == "" || sensor == "0" {
+			m[n+"_LINKED"] = Attributes{EntityType: "sensor"}
+		}
 	}
 }
 
