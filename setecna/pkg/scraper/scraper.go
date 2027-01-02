@@ -117,6 +117,35 @@ type Response struct {
 func (r *Response) GetUpdatedValues(systemID string, params models.ParamsMap) (msgs []mqtt.Message) {
 	var message mqtt.Message
 	for _, sensor := range r.Data {
+		// MAINOUT is the REG's current operating-mode code. For each mapped
+		// fan, 192 means Boost; all other values mean normal/automatic mode.
+		// Publish the derived binary sensor without exposing MAINOUT itself.
+		if strings.HasSuffix(sensor.ID, "_MAINOUT") {
+			boostID := strings.TrimSuffix(sensor.ID, "_MAINOUT") + "_BOOST_ACTIVE"
+			if _, ok := params[boostID]; ok {
+				state := "off"
+				if string(sensor.V) == "192" {
+					state = "on"
+				}
+				msgs = append(msgs, mqtt.Message{
+					Topic:   "homeassistant/binary_sensor/" + systemID + "_" + boostID,
+					Message: state,
+					Qos:     0,
+					Retain:  true,
+				})
+			}
+		}
+		if strings.HasSuffix(sensor.ID, "_DPLIMIT") {
+			remainingID := strings.TrimSuffix(sensor.ID, "_DPLIMIT") + "_BOOST_REMAINING"
+			if _, ok := params[remainingID]; ok {
+				msgs = append(msgs, mqtt.Message{
+					Topic:   "homeassistant/sensor/" + systemID + "_" + remainingID,
+					Message: string(sensor.V),
+					Qos:     0,
+					Retain:  true,
+				})
+			}
+		}
 		if _, ok := params[sensor.ID]; ok {
 			if sensor.ID == "LAST_UPDATE" {
 				if sensor.V != "" {

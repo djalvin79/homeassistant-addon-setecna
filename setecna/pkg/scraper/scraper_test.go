@@ -327,3 +327,40 @@ func TestWritableSelectGetsDedicatedDiagnosticStatusEntity(t *testing.T) {
 		}
 	}
 }
+
+
+func TestGetUpdatedValuesDerivesFanBoostActiveFromMainout(t *testing.T) {
+	params := models.ParamsMap{
+		"D2_BOOST_ACTIVE": {EntityType: "binary_sensor"},
+		"D2_BOOST_REMAINING": {EntityType: "sensor"},
+	}
+	response := Response{}
+	response.Data = append(response.Data,
+		struct {
+			ID string `json:"Id"`
+			V  FlexString `json:"V"`
+		}{ID: "D2_MAINOUT", V: "192"},
+		struct {
+			ID string `json:"Id"`
+			V  FlexString `json:"V"`
+		}{ID: "D2_DPLIMIT", V: "5"},
+	)
+	msgs := response.GetUpdatedValues("TEST_SYSTEM", params)
+	states := map[string]string{}
+	for _, msg := range msgs {
+		states[msg.Topic] = msg.Message
+	}
+	if got := states["homeassistant/binary_sensor/TEST_SYSTEM_D2_BOOST_ACTIVE"]; got != "on" {
+		t.Errorf("Boost active state = %q, want on", got)
+	}
+	if got := states["homeassistant/sensor/TEST_SYSTEM_D2_BOOST_REMAINING"]; got != "5" {
+		t.Errorf("Boost remaining = %q, want 5", got)
+	}
+	response.Data[0].V = "160"
+	msgs = response.GetUpdatedValues("TEST_SYSTEM", params)
+	for _, msg := range msgs {
+		if msg.Topic == "homeassistant/binary_sensor/TEST_SYSTEM_D2_BOOST_ACTIVE" && msg.Message != "off" {
+			t.Errorf("normal MAINOUT state = %q, want off", msg.Message)
+		}
+	}
+}

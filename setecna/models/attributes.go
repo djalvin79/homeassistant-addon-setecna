@@ -889,17 +889,47 @@ func (m ParamsMap) addDehumidifier(from map[string]string, static, read, write b
 	for i := 1; i <= 8; i++ {
 		if from["D"+fmt.Sprint(i)+"_SPEED_LOW"] != "0" && from["D"+fmt.Sprint(i)+"_SPEED_ECONOMY"] != "0" {
 			if static {
-				m["D"+fmt.Sprint(i)+"_OUTPUT_RENEW"] = Attributes{
-					Name:          "Fan " + fmt.Sprint(i) + " renew",
+				fan := "D" + fmt.Sprint(i)
+				binaryState := `{% if value == "1" %}on{% else %}off{% endif %}`
+				m[fan+"_OUTPUT_RENEW"] = Attributes{
+					Name:          "Fan " + fmt.Sprint(i) + " renewal active",
 					EntityType:    "binary_sensor",
-					ValueTemplate: "{% if value == \"1\" %}on{% else %}off{% endif %}",
+					ValueTemplate: binaryState,
 				}
-				m["D"+fmt.Sprint(i)+"_OUTPUT_DEUM"] = Attributes{
-					Name:          "Fan " + fmt.Sprint(i) + " dehumidify",
+				m[fan+"_OUTPUT_DEUM"] = Attributes{
+					Name:          "Fan " + fmt.Sprint(i) + " dehumidification active",
 					EntityType:    "binary_sensor",
-					ValueTemplate: "{% if value == \"1\" %}on{% else %}off{% endif %}",
+					ValueTemplate: binaryState,
 				}
-
+				if from[fan+"_OUTPUT_INTG"] != "" {
+					m[fan+"_OUTPUT_INTG"] = Attributes{
+						Name:          "Fan " + fmt.Sprint(i) + " integration active",
+						EntityType:    "binary_sensor",
+						ValueTemplate: binaryState,
+					}
+				}
+				if from[fan+"_OUTPUT_VALV"] != "" {
+					m[fan+"_OUTPUT_VALV"] = Attributes{
+						Name:          "Fan " + fmt.Sprint(i) + " VMC collector valve active",
+						EntityType:    "binary_sensor",
+						ValueTemplate: binaryState,
+					}
+				}
+				if from[fan+"_MAINOUT"] != "" {
+					m[fan+"_BOOST_ACTIVE"] = Attributes{
+						Name:       "Fan " + fmt.Sprint(i) + " Boost active",
+						EntityType: "binary_sensor",
+					}
+				}
+				if from[fan+"_DPLIMIT"] != "" {
+					m[fan+"_BOOST_REMAINING"] = Attributes{
+						Name:              "Fan " + fmt.Sprint(i) + " Boost remaining time",
+						EntityType:        "sensor",
+						UnitOfMeasurement: "min",
+						StateClass:        "measurement",
+						ValueTemplate:     "{{ value | int }}",
+					}
+				}
 			}
 			if read {
 				m["D"+fmt.Sprint(i)+"_SPEED_LOW"] = Attributes{

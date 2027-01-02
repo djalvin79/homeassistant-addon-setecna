@@ -125,6 +125,150 @@ configuration:
   entities_fan_8:
     name: Ventilatore 8
     description: Genera o nasconde tutte le entità del ventilatore 8.
+  entities_fan_1_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_1_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_1_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_1_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_1_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_1_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_2_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_2_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_2_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_2_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_2_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_2_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_3_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_3_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_3_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_3_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_3_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_3_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_4_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_4_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_4_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_4_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_4_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_4_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_5_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_5_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_5_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_5_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_5_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_5_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_6_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_6_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_6_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_6_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_6_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_6_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_7_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_7_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_7_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_7_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_7_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_7_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
+  entities_fan_8_renew:
+    name: Rinnovo attivo
+    description: Genera o nasconde il sensore che indica l'uscita di rinnovo attiva.
+  entities_fan_8_deum:
+    name: Deumidificazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di deumidificazione attiva.
+  entities_fan_8_intg:
+    name: Integrazione attiva
+    description: Genera o nasconde il sensore che indica l'uscita di integrazione attiva.
+  entities_fan_8_valv:
+    name: Valvola collettore VMC attiva
+    description: Genera o nasconde il sensore che indica l'uscita della valvola del collettore VMC.
+  entities_fan_8_boost_active:
+    name: Boost attivo
+    description: Genera o nasconde il sensore che indica se il ventilatore è in Boost.
+  entities_fan_8_boost_remaining:
+    name: Minuti Boost rimanenti
+    description: Genera o nasconde il sensore dei minuti residui del timer Boost.
   entities_alarm_bitmask_a:
     name: Bitmask allarmi A
     description: Genera o nasconde il registro diagnostico grezzo della bitmask allarmi A.

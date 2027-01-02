@@ -11,8 +11,8 @@ func TestEntityGroupForFanEntities(t *testing.T) {
 		id, want string
 	}{
 		{"D1_SPEED_LOW", "fan_1"},
-		{"D2_OUTPUT_RENEW", "fan_2"},
-		{"D3_OUTPUT_DEUM", "fan_3"},
+		{"D2_OUTPUT_RENEW", "fan_2_renew"},
+		{"D3_OUTPUT_DEUM", "fan_3_deum"},
 		{"D8_SPEED_COMFORT", "fan_8"},
 	} {
 		if got := entityGroupFor(tc.id); got != tc.want {
@@ -63,5 +63,35 @@ func TestEntityGroupForCandidateTechnicalFamilies(t *testing.T) {
 		if got := entityGroupFor(tc.id); got != tc.want {
 			t.Errorf("entityGroupFor(%q) = %q, want %q", tc.id, got, tc.want)
 		}
+	}
+}
+
+
+func TestFanOperatingEntitiesHaveIndependentVisibilityGroups(t *testing.T) {
+	for _, tc := range []struct{ id, want string }{
+		{"D1_OUTPUT_RENEW", "fan_1_renew"},
+		{"D1_OUTPUT_DEUM", "fan_1_deum"},
+		{"D1_OUTPUT_INTG", "fan_1_intg"},
+		{"D1_OUTPUT_VALV", "fan_1_valv"},
+		{"D2_BOOST_ACTIVE", "fan_2_boost_active"},
+		{"D2_BOOST_REMAINING", "fan_2_boost_remaining"},
+		{"D8_SPEED_BOOST", "fan_8"},
+	} {
+		if got := entityGroupFor(tc.id); got != tc.want {
+			t.Errorf("entityGroupFor(%q) = %q, want %q", tc.id, got, tc.want)
+		}
+	}
+	attr := models.Attributes{EntityType: "binary_sensor"}
+	groups := map[string]bool{"dehumidifier": true, "fan_1": true, "fan_1_renew": false}
+	if entityGroupEnabled("D1_OUTPUT_RENEW", attr, groups) {
+		t.Error("Fan 1 renewal sensor remained enabled after its individual filter was disabled")
+	}
+	groups["fan_1_renew"] = true
+	if !entityGroupEnabled("D1_OUTPUT_RENEW", attr, groups) {
+		t.Error("Fan 1 renewal sensor should be enabled when its individual filter is enabled")
+	}
+	groups["fan_1"] = false
+	if entityGroupEnabled("D1_OUTPUT_RENEW", attr, groups) {
+		t.Error("Fan 1 master filter should disable the renewal sensor")
 	}
 }

@@ -264,6 +264,14 @@ func loadEntityGroups() map[string]bool {
 		"zone_technical", "pdc_priority", "pdc_acs_priority", "group_modes",
 		"dot_release", "energy_high_words", "calendar_reference",
 		"fan_1", "fan_2", "fan_3", "fan_4", "fan_5", "fan_6", "fan_7", "fan_8",
+		"fan_1_renew", "fan_1_deum", "fan_1_intg", "fan_1_valv", "fan_1_boost_active", "fan_1_boost_remaining",
+		"fan_2_renew", "fan_2_deum", "fan_2_intg", "fan_2_valv", "fan_2_boost_active", "fan_2_boost_remaining",
+		"fan_3_renew", "fan_3_deum", "fan_3_intg", "fan_3_valv", "fan_3_boost_active", "fan_3_boost_remaining",
+		"fan_4_renew", "fan_4_deum", "fan_4_intg", "fan_4_valv", "fan_4_boost_active", "fan_4_boost_remaining",
+		"fan_5_renew", "fan_5_deum", "fan_5_intg", "fan_5_valv", "fan_5_boost_active", "fan_5_boost_remaining",
+		"fan_6_renew", "fan_6_deum", "fan_6_intg", "fan_6_valv", "fan_6_boost_active", "fan_6_boost_remaining",
+		"fan_7_renew", "fan_7_deum", "fan_7_intg", "fan_7_valv", "fan_7_boost_active", "fan_7_boost_remaining",
+		"fan_8_renew", "fan_8_deum", "fan_8_intg", "fan_8_valv", "fan_8_boost_active", "fan_8_boost_remaining",
 		"alarm_bitmask_a", "alarm_bitmask_b", "alarm_bitmask_c",
 	}
 	groups := make(map[string]bool, len(names))
@@ -302,6 +310,18 @@ func entityGroupFor(id string) string {
 		return "zone_technical"
 	case strings.HasPrefix(id, "Z"):
 		return "zones"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_OUTPUT_RENEW"):
+		return "fan_" + string(id[1]) + "_renew"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_OUTPUT_DEUM"):
+		return "fan_" + string(id[1]) + "_deum"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_OUTPUT_INTG"):
+		return "fan_" + string(id[1]) + "_intg"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_OUTPUT_VALV"):
+		return "fan_" + string(id[1]) + "_valv"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_BOOST_ACTIVE"):
+		return "fan_" + string(id[1]) + "_boost_active"
+	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && strings.HasSuffix(id, "_BOOST_REMAINING"):
+		return "fan_" + string(id[1]) + "_boost_remaining"
 	case strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8':
 		return "fan_" + string(id[1])
 	case strings.Contains(id, "GRP") && strings.HasSuffix(id, "_MODE"):
@@ -354,8 +374,11 @@ func entityGroupEnabled(id string, attr models.Attributes, groups map[string]boo
 	}
 	// The existing dehumidifier switch remains the master VMC-family control;
 	// individual Fan N switches provide a second, more granular level.
-	if strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' && !groups["dehumidifier"] {
-		return false
+	if strings.HasPrefix(id, "D") && len(id) > 1 && id[1] >= '1' && id[1] <= '8' {
+		fan := string(id[1])
+		if !groups["dehumidifier"] || !groups["fan_"+fan] {
+			return false
+		}
 	}
 	group := entityGroupFor(id)
 	if group == "" {

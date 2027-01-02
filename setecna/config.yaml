@@ -1,6 +1,6 @@
 # https://developers.home-assistant.io/docs/apps/configuration#app-configuration
 name: Setecna REG system
-version: "1.4.20"
+version: "1.4.21"
 slug: setecna
 description: Setecna REG system web integration with automatic server failover
 url: "https://github.com/djalvin79/homeassistant-addon-setecna"
@@ -50,6 +50,54 @@ options:
   entities_fan_6: true
   entities_fan_7: true
   entities_fan_8: true
+  entities_fan_1_renew: true
+  entities_fan_1_deum: true
+  entities_fan_1_intg: true
+  entities_fan_1_valv: true
+  entities_fan_1_boost_active: true
+  entities_fan_1_boost_remaining: true
+  entities_fan_2_renew: true
+  entities_fan_2_deum: true
+  entities_fan_2_intg: true
+  entities_fan_2_valv: true
+  entities_fan_2_boost_active: true
+  entities_fan_2_boost_remaining: true
+  entities_fan_3_renew: true
+  entities_fan_3_deum: true
+  entities_fan_3_intg: true
+  entities_fan_3_valv: true
+  entities_fan_3_boost_active: true
+  entities_fan_3_boost_remaining: true
+  entities_fan_4_renew: true
+  entities_fan_4_deum: true
+  entities_fan_4_intg: true
+  entities_fan_4_valv: true
+  entities_fan_4_boost_active: true
+  entities_fan_4_boost_remaining: true
+  entities_fan_5_renew: true
+  entities_fan_5_deum: true
+  entities_fan_5_intg: true
+  entities_fan_5_valv: true
+  entities_fan_5_boost_active: true
+  entities_fan_5_boost_remaining: true
+  entities_fan_6_renew: true
+  entities_fan_6_deum: true
+  entities_fan_6_intg: true
+  entities_fan_6_valv: true
+  entities_fan_6_boost_active: true
+  entities_fan_6_boost_remaining: true
+  entities_fan_7_renew: true
+  entities_fan_7_deum: true
+  entities_fan_7_intg: true
+  entities_fan_7_valv: true
+  entities_fan_7_boost_active: true
+  entities_fan_7_boost_remaining: true
+  entities_fan_8_renew: true
+  entities_fan_8_deum: true
+  entities_fan_8_intg: true
+  entities_fan_8_valv: true
+  entities_fan_8_boost_active: true
+  entities_fan_8_boost_remaining: true
   entities_alarm_bitmask_a: true
   entities_alarm_bitmask_b: true
   entities_alarm_bitmask_c: true
@@ -96,6 +144,54 @@ schema:
   entities_fan_6: bool
   entities_fan_7: bool
   entities_fan_8: bool
+  entities_fan_1_renew: bool
+  entities_fan_1_deum: bool
+  entities_fan_1_intg: bool
+  entities_fan_1_valv: bool
+  entities_fan_1_boost_active: bool
+  entities_fan_1_boost_remaining: bool
+  entities_fan_2_renew: bool
+  entities_fan_2_deum: bool
+  entities_fan_2_intg: bool
+  entities_fan_2_valv: bool
+  entities_fan_2_boost_active: bool
+  entities_fan_2_boost_remaining: bool
+  entities_fan_3_renew: bool
+  entities_fan_3_deum: bool
+  entities_fan_3_intg: bool
+  entities_fan_3_valv: bool
+  entities_fan_3_boost_active: bool
+  entities_fan_3_boost_remaining: bool
+  entities_fan_4_renew: bool
+  entities_fan_4_deum: bool
+  entities_fan_4_intg: bool
+  entities_fan_4_valv: bool
+  entities_fan_4_boost_active: bool
+  entities_fan_4_boost_remaining: bool
+  entities_fan_5_renew: bool
+  entities_fan_5_deum: bool
+  entities_fan_5_intg: bool
+  entities_fan_5_valv: bool
+  entities_fan_5_boost_active: bool
+  entities_fan_5_boost_remaining: bool
+  entities_fan_6_renew: bool
+  entities_fan_6_deum: bool
+  entities_fan_6_intg: bool
+  entities_fan_6_valv: bool
+  entities_fan_6_boost_active: bool
+  entities_fan_6_boost_remaining: bool
+  entities_fan_7_renew: bool
+  entities_fan_7_deum: bool
+  entities_fan_7_intg: bool
+  entities_fan_7_valv: bool
+  entities_fan_7_boost_active: bool
+  entities_fan_7_boost_remaining: bool
+  entities_fan_8_renew: bool
+  entities_fan_8_deum: bool
+  entities_fan_8_intg: bool
+  entities_fan_8_valv: bool
+  entities_fan_8_boost_active: bool
+  entities_fan_8_boost_remaining: bool
   entities_alarm_bitmask_a: bool
   entities_alarm_bitmask_b: bool
   entities_alarm_bitmask_c: bool
