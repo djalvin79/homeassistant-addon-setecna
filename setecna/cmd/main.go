@@ -73,7 +73,7 @@ func main() {
 			break
 		}
 	}
-	log.Print("Connected to remote Setercna servers")
+	log.Print("Connected to remote Setecna servers")
 
 	go do(mqttServer, scraper, groups)
 
