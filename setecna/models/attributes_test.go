@@ -58,3 +58,27 @@ func TestZoneWithHumiditySensorKeepsHumiditySetpointAndDemand(t *testing.T) {
 		}
 	}
 }
+
+func TestDisabledParamsClearStaleZoneDiscoveryEntities(t *testing.T) {
+	from := map[string]string{
+		// Visible temperature-only zone: old DEUM discovery must be removed.
+		"Z15_DESCR": "195", "Z15_SENSOR_CHN": "257", "Z15_TEMP": "215", "Z15_RH": "32769",
+		// Hidden zone with a stale sensor channel: old LINKED discovery must be removed.
+		"Z32_DESCR": "0", "Z32_SENSOR_CHN": "2058", "Z32_TEMP": "269", "Z32_RH": "32769",
+		// Visible zone with a humidity probe: do not remove its DEUM entity.
+		"Z2_DESCR": "196", "Z2_SENSOR_CHN": "258", "Z2_TEMP": "215", "Z2_RH": "550",
+	}
+
+	removals := make(ParamsMap)
+	removals.AddDisabledParams(from, false)
+
+	if attr, ok := removals["Z15_DEUM"]; !ok || attr.EntityType != "binary_sensor" {
+		t.Errorf("missing binary_sensor tombstone for temperature-only zone 15 DEUM: %+v, exists=%v", attr, ok)
+	}
+	if attr, ok := removals["Z32_LINKED"]; !ok || attr.EntityType != "sensor" {
+		t.Errorf("missing sensor tombstone for hidden zone 32 LINKED: %+v, exists=%v", attr, ok)
+	}
+	if _, ok := removals["Z2_DEUM"]; ok {
+		t.Error("zone 2 has a valid RH probe; its DEUM entity must not be removed")
+	}
+}
